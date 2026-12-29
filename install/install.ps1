@@ -25,7 +25,8 @@
     Copy-Item "$temp\new\icon.ico" "$app\icon.ico" -Force
 
     $env:SPICETUBE_QUIET = '1'
-    $setup = Start-Process "$temp\new\SpicetubeConnect.exe" -Wait -PassThru
+    $setup = Start-Process "$temp\new\SpicetubeConnect.exe" -PassThru
+    $null = $setup.Handle; $setup.WaitForExit() # not -Wait, which also waits for the helper it starts. Without Handle there is no ExitCode.
     Remove-Item Env:SPICETUBE_QUIET
     $program = "$env:LOCALAPPDATA\Spicetube Connect\SpicetubeConnect.exe"
     if ($setup.ExitCode -ne 0 -or -not (Test-Path $program)) { throw 'Windows or your antivirus blocked the Spicetube program, so it was not installed.' }
