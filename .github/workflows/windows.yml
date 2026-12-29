@@ -38,6 +38,8 @@ jobs:
           '== cookie file layout'; Stop-Process -Name SpicetubeConnect -Force; Start-Sleep 4
           $raw = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$env:LOCALAPPDATA\Spicetube\Profile\Default\Network\Cookies"))
           ([regex]'\.youtube\.com[A-Z_0-9]+?v[12]0').Matches($raw) | ForEach-Object Value
+          "size $($raw.Length)"; ([regex]'(?s)youtube\.com.{0,45}').Matches($raw) | Select-Object -First 12 | ForEach-Object { $_.Value -replace '[^\x20-\x7e]', '~' }
+          Get-ChildItem "$env:LOCALAPPDATA\Spicetube\Profile\Default\Network" | Format-Table Name, Length
           '== remove, as Settings > Apps does'
           $u = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SpicetubeConnect; "$($u.DisplayName): $($u.UninstallString)"
           $env:SPICETUBE_QUIET = 1; Start-Process "$env:LOCALAPPDATA\Spicetube Connect\SpicetubeConnect.exe" uninstall -Wait; Start-Sleep 5
