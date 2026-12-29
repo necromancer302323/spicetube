@@ -1,6 +1,6 @@
 // NAME: Listening Stats
 // AUTHOR: Spicetube
-// DESCRIPTION: Your top songs, top artists and listening time for the last 7, 30 or 180 days. Counted from when you turn it on and stored only on this Mac.
+// DESCRIPTION: Your top songs, top artists and listening time for the last 7, 30 or 180 days. Counted from when you turn it on and stored only on this computer.
 (() => {
   const { h, Player, LocalStorage, CustomApp } = Spicetube, KEEP_DAYS = 180;
   const db = JSON.parse(LocalStorage.get("stats") || '{"days":{},"songs":{}}'); // days[date][id] = [ms, plays]; songs[id] = [name, artist, image]
@@ -20,7 +20,7 @@
   Player.addEventListener("onprogress", () => {
     const now = performance.now(), delta = last === null ? 0 : now - last, t = Player.data.item;
     last = now;
-    if (delta <= 0 || delta > 5000) return; // the Mac slept, or playback stalled
+    if (delta <= 0 || delta > 5000) return; // the computer slept, or playback stalled
     heard += delta; dirty = true;
     const row = ((db.days[dayKey()] ??= {})[t.id] ??= [0, 0]);
     row[0] += Math.round(delta);

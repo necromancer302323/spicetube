@@ -1,6 +1,6 @@
 // NAME: Quick Search
 // AUTHOR: Spicetube
-// DESCRIPTION: Press Cmd+K anywhere, type a song, and press Enter to play it. Shift+Enter plays it next. Finds artists, albums and playlists too.
+// DESCRIPTION: Press Cmd+K (Ctrl+K on Windows) anywhere, type a song, and press Enter to play it. Shift+Enter plays it next. Finds artists, albums and playlists too.
 (() => {
   const { h, icon, Player, Platform, Keyboard, showNotification } = Spicetube, KEYS = ["meta+k", "ctrl+k"];
   const SONGS_ONLY = "EgWKAQIIAWoKEAkQBRAKEAMQBA==", PAGES = { ARTIST: "Artist", ALBUM: "Album", PLAYLIST: "Playlist" };
@@ -93,7 +93,7 @@
   const onEsc = (e) => { if (view && e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); close(); } };
   addEventListener("keydown", onEsc, true);
   Keyboard.registerShortcut(KEYS, open);
-  const btn = new Spicetube.Topbar.Button("Quick search (Cmd+K)", SEARCH, open);
+  const btn = new Spicetube.Topbar.Button(`Quick search (${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+K)`, SEARCH, open);
   addEventListener("spicetube:disable", function off(e) {
     if (e.detail !== "bundled/quickSearch.js") return;
     e.preventDefault(); removeEventListener("spicetube:disable", off); removeEventListener("keydown", onEsc, true);

@@ -6,7 +6,7 @@
   const { h, icon } = S;
   let tab = "browse", comm = null, kind = "", query = "", data = null, root = null, dirty = false;
   // Shown first in Browse and Installed; everything else keeps its order.
-  const TOP = ["audioQuality.js", "equalizer.js", "fullAppDisplay.js", "glass.js", "miniPlayer.js", "neverPause.js", "palettes.ini", "popupLyrics.js", "quickSearch.js", "rotatingCover.css", "sleepTimer.js", "slimScrollbar.css", "spotifyImport.js", "volumePercentage.js"].map((f) => `bundled/${f}`);
+  const TOP = ["audioQuality.js", "equalizer.js", "fullAppDisplay.js", "glass.js", "miniPlayer.js", "neverPause.js", "palettes.ini", "popupLyrics.js", "quickSearch.js", "rotatingCover.css", "sleepTimer.js", "slimScrollbar.css", "volumePercentage.js"].map((f) => `bundled/${f}`);
   const rank = (i) => (TOP.indexOf(i.id) + 1) || TOP.length + 1;
   const CSS = `
   .sm{max-width:1200px;margin:0 auto;padding:32px 40px 60px}
@@ -35,7 +35,7 @@
   const act = async (op, args) => {
     try {
       const res = await S._call(op, args);
-      if (!res?.updates) throw Error("Spicetube needs a reload: click ↻ on its card in chrome://extensions, then press Cmd+R here."); // an older sw.js is still running
+      if (!res?.updates) throw Error(`Spicetube needs a reload: click ↻ on its card in chrome://extensions, then press ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+R here.`); // an older sw.js is still running
       S._updates(res.updates.length);
       return (data = res);
     } catch (e) { S.showNotification(e.message, true, 6000); return null; } finally { render(); }
@@ -226,7 +226,7 @@
     const lists = tab !== "add" && tab !== "manage", news = data.updates.length;
     const q = query.toLowerCase();
     const list = (tab === "community" ? (comm?.items || []).filter((c) => !/spicetify/i.test(title(c.name))) : [...data.items].sort((a, b) => rank(a) - rank(b))).filter((i) => (tab !== "installed" || i.installed) && (!kind || i.type === kind) && `${i.name} ${i.author} ${i.description || ""}`.toLowerCase().includes(q));
-    const needs = !data.canRunUserCode && (tab === "add" || data.items.some((i) => i.source !== "cli" && i.type === "extension" && i.installed));
+    const needs = !data.canRunUserCode && (tab === "add" || Object.values(S._loaded).includes("needs-permission"));
     const search = h("input", { type: "search", placeholder: "Search", value: query, ariaLabel: "Search", oninput: (e) => { query = e.target.value; render(); root.querySelector("input[type=search]")?.focus(); } });
     const scroll = root.scrollTop;
     root.replaceChildren(h("div", { className: "sm" },
@@ -235,7 +235,7 @@
         lists && h("select", { ariaLabel: "Show", style: { marginLeft: "auto" }, onchange: (e) => { kind = e.target.value; render(); } }, [["", "Everything"], ...Object.entries(KINDS).map(([k, v]) => [k, v[0]])].map(([k, v]) => h("option", { value: k, selected: k === kind }, v)))),
       data.storeError && lists && h("div", { className: "sm-note" }, data.storeError, h("button", { className: "sm-btn primary", onclick: (e) => { e.target.setAttribute("disabled", ""); act("state"); } }, "Try again")),
       dirty && h("div", { className: "sm-note" }, "Reload YouTube Music to finish turning off, removing or updating an extension.", h("button", { className: "sm-btn primary", onclick: () => location.reload() }, "Reload")),
-      needs && h("div", { className: "sm-note" }, "One step left: extensions only run after you turn on “Allow User Scripts” for Spicetube in Chrome. Then come back here and press Cmd+R.", h("button", { className: "sm-btn primary", onclick: () => S._call("openSettings") }, "Open settings")),
+      needs && h("div", { className: "sm-note" }, `One step left: extensions only run after you turn on “Allow User Scripts” for Spicetube in Chrome. Then come back here and press ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+R.`, h("button", { className: "sm-btn primary", onclick: () => S._call("openSettings") }, "Open settings")),
       news > 0 && lists && h("div", { className: "sm-note" }, `${news} update${news > 1 ? "s" : ""} available.`, h("button", { className: "sm-btn primary", onclick: (e) => { e.target.setAttribute("disabled", ""); updateAll(); } }, "Update all")),
       tab === "installed" && !news && data.items.some((i) => i.installed && i.source !== "cli") && h("p", { style: { margin: "0 0 16px" } }, h("button", { className: "sm-btn", onclick: checkNow }, "Check for updates")),
       tab === "community" && comm && h("div", { className: "sm-row", style: { marginBottom: "20px" } }, h("small", { className: comm.error ? "sm-err" : "" }, comm.error || "Made and shared by other people on GitHub. Themes can change how the page looks but can't run code."), h("button", { className: "sm-btn", onclick: () => loadCommunity(true) }, "Refresh list")),

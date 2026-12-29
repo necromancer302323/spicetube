@@ -123,6 +123,7 @@
         t.metadata["media.type"] = /_ATV$|PODCAST/.test(details.musicVideoType) ? "audio" : "video";
       }
     }
+    t.listed = !!match;
     if (!t.name) return null; // on page load the id is known before the title and artist are
     t.metadata.duration = Math.round(p.getDuration() * 1000);
     t.metadata.is_advertisement = String(!!state()?.player?.adPlaying);
@@ -211,6 +212,7 @@
         const v = u.searchParams.get("v"), browse = u.pathname.match(/^\/(?:browse|channel)\/(.+)/);
         const pages = { "/": "FEmusic_home", "/explore": "FEmusic_explore", "/library": "FEmusic_library_landing", "/history": "FEmusic_history" };
         const ep = u.pathname === "/watch" && v ? { watchEndpoint: { videoId: v, playlistId: u.searchParams.get("list") || undefined } }
+          : u.pathname === "/playlist" && u.searchParams.get("list") ? { browseEndpoint: { browseId: `VL${u.searchParams.get("list")}` } } // without loading the page again, which stops the music
           : u.pathname === "/search" && u.searchParams.get("q") ? { searchEndpoint: { query: u.searchParams.get("q") } }
             : browse || pages[u.pathname] ? { browseEndpoint: { browseId: browse?.[1] || pages[u.pathname] } } : null;
         if (ep && app?.handleNavigationEndpoint) app.dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail: { endpoint: ep } }));
@@ -545,7 +547,7 @@
 
   // ---- Main tick: diff player state into Spicetify-style events
   const emit = (type, data) => { const ev = new Event(type); ev.data = data; Player.dispatchEvent(ev); };
-  let lastId = null, lastPaused = null, lastUrl = location.href;
+  let lastId = null, nextId = null, nextAt = 0, lastPaused = null, lastUrl = location.href;
   // One rule in YouTube's CSS, for the volume button of the normal YouTube player, asks "does it have a child with this style attribute?".
   // It makes Chrome recheck much of the page (about 9 ms) every time anything sets an inline style, such as a progress bar. YouTube Music has no such button, so the rule does nothing here.
   const seenSheets = new WeakSet();
@@ -574,6 +576,9 @@
     const isPaused = !Player.isPlaying();
     Player.data = { item, isPaused, duration: item.metadata.duration, positionAsOfTimestamp: Player.getProgress(), timestamp: Date.now() };
     if (item.metadata.is_advertisement === "true") return; // the song hasn't started yet
+    // A song that was opened directly plays before the queue says who made it and whether it is explicit. Wait for that, but not forever.
+    if (item.id !== nextId) { nextId = item.id; nextAt = Date.now(); }
+    if (item.id !== lastId && !item.listed && Date.now() - nextAt < 2000) return;
     if (item.id !== lastId) { lastId = item.id; emit("songchange", Player.data); }
     if (isPaused !== lastPaused) { lastPaused = isPaused; emit("onplaypause", Player.data); }
     if (!isPaused) emit("onprogress", Player.getProgress());
@@ -631,6 +636,7 @@
   .spicetube-menu button{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:9px 12px;border-radius:6px;cursor:pointer;font:14px Roboto,sans-serif}
   .spicetube-menu button:hover,.spicetube-ctx:hover{background:rgba(var(--spice-rgb-text,255,255,255),.1)}
   .spicetube-menu hr{border:0;border-top:1px solid rgba(var(--spice-rgb-text,255,255,255),.12);margin:6px 0}
+  ytmusic-menu-popup-renderer:has(.spicetube-ctx){overflow-x:hidden!important;scrollbar-width:thin} /* with Windows scrollbars, the longer menu also got a sideways one */
   .spicetube-ctx{display:flex;align-items:center;gap:14px;height:48px;padding:0 16px;cursor:pointer;color:var(--spice-text,#fff);font:14px Roboto,sans-serif;white-space:nowrap}
   .spicetube-guide-entry{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:20px;width:100%;height:48px;padding:0 16px;border-radius:8px;cursor:pointer;color:var(--spice-text,#fff);font:500 16px Roboto,sans-serif}
   .spicetube-guide-entry:hover,.spicetube-guide-entry.active{background:rgba(var(--spice-rgb-text,255,255,255),.1)}

@@ -40,9 +40,13 @@ async function fetchItem(entry) {
   if (hash !== entry.hash) throw Error(`${entry.name} didn't download correctly, so it wasn't installed. Try again.`);
   return { code, hash };
 }
+// Files that came with this copy: custom/, and in the app from install/ also bundled/, a copy of the store that runs without Allow User Scripts
+const packaged = async () => JSON.parse((await readFile("index.json")) || "[]");
+// Built in, so the store's copy of them stays hidden. Two copies would get in each other's way.
+const builtIn = async () => new Set(["spotifyImport.js", ...(await packaged()).map((path) => path.split("/").pop())]);
 // Makes sure these store items are on this computer
 async function ensure(ids, state) {
-  const need = ids.filter((id) => inStore(id) && !state.files[id]);
+  const own = await builtIn(), need = ids.filter((id) => inStore(id) && !state.files[id] && !own.has(id.split("/").pop()));
   if (!need.length) return;
   if (!need.every((id) => state.catalog.items.some((c) => c.id === id))) state.catalog = await fetchCatalog();
   const got = await Promise.all(need.map(async (id) => { const entry = state.catalog.items.find((c) => c.id === id); return entry && [id, await fetchItem(entry)]; }));
@@ -53,17 +57,16 @@ async function ensure(ids, state) {
 const storeUpdates = (state) => state.catalog.items.filter((c) => state.files[c.id] && state.files[c.id].hash !== c.hash).map((c) => c.id);
 
 async function items(state) {
-  const index = JSON.parse((await readFile("index.json")) || "[]");
-  const files = await Promise.all(index.map(async (path) => {
+  const files = await Promise.all((await packaged()).map(async (path) => {
     const code = await readFile(path);
     if (code === null) return null;
     const file = path.split("/").pop();
-    return { id: path, file, path, code, source: "cli" };
+    return { id: path, file, path, code, source: inStore(path) ? "store" : "cli" };
   }));
   const added = state.added.map((a) => ({ id: `app:${a.file}`, file: a.file, code: a.code, source: "app", url: a.url, meta: a.meta }));
   const listed = new Map(state.catalog.items.map((c) => [c.id, c]));
-  const builtIn = new Set(index.map((path) => path.split("/").pop())); // Phone Sync was in the store for a while. Two copies would get in each other's way.
-  const store = [...new Set([...listed.keys(), ...Object.keys(state.files)])].filter((id) => !builtIn.has(id.split("/").pop())).sort().map((id) => {
+  const own = await builtIn();
+  const store = [...new Set([...listed.keys(), ...Object.keys(state.files)])].filter((id) => !own.has(id.split("/").pop())).sort().map((id) => {
     const code = state.files[id]?.code, file = id.split("/").pop();
     if (code !== undefined) return { id, file, code, source: "store" };
     const { name, description, author, type, schemes, full } = listed.get(id);
@@ -73,8 +76,8 @@ async function items(state) {
     if (listing) return listing;
     const info = { ...parseMeta(i.code, i.file), ...meta }, css = i.file.endsWith(".css"); // meta: what the Community tab said about it
     const type = css && info.type === "theme" ? "theme" : TYPES[i.file.split(".").pop()];
-    // state.enabled[id]: true = on, false = installed but off, null = removed. Unset: installed and on.
-    const on = i.id in state.enabled ? state.enabled[i.id] : true;
+    // state.enabled[id]: true = on, false = installed but off, null = removed. Unset: installed and on, except store items that came along.
+    const on = i.id in state.enabled ? state.enabled[i.id] : i.path && inStore(i.id) ? null : true;
     const active = type === "theme" ? state.theme === i.id : on === true;
     return {
       ...i, ...info, type,
@@ -280,7 +283,7 @@ const ops = {
   },
   async restore({ data }, tabId) {
     if (data?.spicetube !== 1 || !Array.isArray(data.added) || typeof data.enabled !== "object") throw Error("This isn't a Spicetube backup file.");
-    const index = JSON.parse((await readFile("index.json")) || "[]"), enabled = {}, added = [];
+    const index = await packaged(), enabled = {}, added = [];
     let theme = String(data.theme || "");
     for (const [k, v] of Object.entries(data.enabled || {})) if (v === null || typeof v === "boolean") enabled[k] = v;
     for (const { file, code, url, meta, cli } of data.added) {

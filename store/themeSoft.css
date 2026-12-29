@@ -48,6 +48,7 @@ button-active = c2e1ff
 tab-active = 2d4057
 notification = 2d4057
 */
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap"); /* Windows has no rounded font of its own */
 html :not(svg, svg *, yt-icon, tp-yt-iron-icon) { font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Nunito, Quicksand, Roboto, sans-serif !important; }
 ytmusic-two-row-item-renderer:not([aspect-ratio="MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_CIRCLE"]) :is(.image-wrapper, ytmusic-thumbnail-renderer, img) { border-radius: 24px !important; }
 :is(ytmusic-responsive-list-item-renderer .left-items, ytmusic-player-queue-item .thumbnail) img { border-radius: 12px !important; }

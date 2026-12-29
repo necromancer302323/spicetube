@@ -1,7 +1,7 @@
 /* NAME: Floating Panels */
 /* TYPE: theme */
 /* AUTHOR: Spicetube */
-/* DESCRIPTION: Sidebar, page and player bar become separate rounded panels with gaps between them, like the newer Spotify. */
+/* DESCRIPTION: Sidebar, queue and player bar become separate rounded panels with gaps between them, like the newer Spotify. */
 /*
 [Black]
 text = ffffff
@@ -50,6 +50,7 @@ notification = 3d2c21
 */
 #mini-guide-background, tp-yt-app-drawer[persistent] #contentContainer, tp-yt-app-drawer[persistent] #guide-wrapper { background: var(--spice-main) !important; border: 0 !important; }
 tp-yt-app-drawer[persistent] #guide-content { box-sizing: border-box; width: calc(100% - 8px) !important; height: calc(100vh - 152px) !important; margin-left: 8px !important; border-radius: 12px !important; overflow: hidden auto !important; scrollbar-width: none; }
+ytmusic-app-layout[player-ui-state="INACTIVE"] tp-yt-app-drawer[persistent] #guide-content { height: calc(100vh - 72px) !important; } /* nothing plays, so there is no player bar */
 tp-yt-app-drawer[persistent] :is(ytmusic-guide-renderer, ytmusic-guide-section-renderer, ytmusic-guide-entry-renderer, ytmusic-guide-entry-renderer tp-yt-paper-item) { box-sizing: border-box; width: 100% !important; }
 ytmusic-nav-bar, #nav-bar-background { background: var(--spice-main) !important; border: 0 !important; }
 #nav-bar-divider, #guide-divider { display: none !important; }

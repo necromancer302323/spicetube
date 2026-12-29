@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Spicetube",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "description": "Extensions, themes and snippets for YouTube Music.",
   "minimum_chrome_version": "138",
   "permissions": ["storage", "unlimitedStorage", "scripting", "userScripts"],
@@ -20,6 +20,6 @@
   "action": { "default_title": "Open YouTube Music" },
   "content_scripts": [
     { "matches": ["https://music.youtube.com/*"], "js": ["bridge.js"], "run_at": "document_start" },
-    { "matches": ["https://music.youtube.com/*"], "js": ["core.js", "marketplace.js"], "world": "MAIN", "run_at": "document_start" }
+    { "matches": ["https://music.youtube.com/*"], "js": ["core.js", "marketplace.js", "spotifyImport.js"], "world": "MAIN", "run_at": "document_start" }
   ]
 }

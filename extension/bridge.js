@@ -15,7 +15,7 @@
     try {
       res = await chrome.runtime.sendMessage({ op, args });
     } catch {
-      res = { error: "Spicetube was reloaded or updated. Press Cmd+R to reconnect." };
+      res = { error: `Spicetube was reloaded or updated. Press ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+R to reconnect.` };
     }
     postMessage({ spicetube: "res", id, res }, location.origin);
   });

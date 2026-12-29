@@ -1,6 +1,6 @@
 // NAME: Song Notifications
 // AUTHOR: Spicetube
-// DESCRIPTION: Shows a Mac notification with the artwork when a new song starts while you're in another app.
+// DESCRIPTION: Shows a desktop notification with the artwork when a new song starts while you're in another app.
 (() => {
   const { Player } = Spicetube;
   let shown = null;

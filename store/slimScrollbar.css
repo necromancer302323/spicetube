@@ -2,3 +2,6 @@
 /* AUTHOR: Spicetube */
 /* DESCRIPTION: Thin scrollbars that match your theme. */
 * { scrollbar-width: thin !important; scrollbar-color: rgba(var(--spice-rgb-text), .3) transparent !important; }
+html { scrollbar-color: rgba(var(--spice-rgb-text), .3) var(--spice-main) !important; } /* the page itself has nothing behind its scrollbar, which showed as a white strip on Windows */
+/* Scrollbars that are hidden on purpose stay hidden */
+:is(#items.ytmusic-carousel, .ytmusicGridCarouselShelfContents, .ytHorizontalListLayoutContainer, .ytChipBarViewModelChipBarScrollContainer, .spicetube-playbar, tp-yt-app-drawer[persistent] #guide-content) { scrollbar-width: none !important; }

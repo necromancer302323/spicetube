@@ -76,7 +76,7 @@ ytmusic-guide-entry-renderer yt-icon:not(.ytmusic-play-button-renderer), ytmusic
 ytmusic-guide-entry-renderer:not([is-primary]):not([play-button-state="playing"]):not([play-button-state="loading"]) #play-button:not(:focus-visible) { background-color: var(--spice-button) !important; --ytmusic-play-button-guide-icon-color: var(--spice-on-button) !important; }
 ytmusic-guide-entry-renderer[play-button-state="playing"]:not([is-primary]) #play-button { --ytmusic-play-button-guide-icon-color: var(--spice-text) !important; }
 ::selection { background: var(--spice-button); color: var(--spice-on-button); }
-.ytmusicPlayerControlsPlayPauseButton button { background: var(--spice-button) !important; color: var(--spice-on-button) !important; }
+:is(ytmusic-app, #x) .ytmusicPlayerControlsPlayPauseButton button { background: var(--spice-button) !important; color: var(--spice-on-button) !important; }
 .ytMusicMiniPlayerProgressBar::-webkit-slider-thumb { background-color: var(--spice-button) !important; }
 .ytSpecButtonShapeNextMono:is(.ytSpecButtonShapeNextTonal, .ytSpecButtonShapeNextText, .ytSpecButtonShapeNextOutline), ytmusic-player-bar ytmusic-menu-renderer :is(button, yt-icon) { color: var(--spice-text) !important; }
 .ytSpecButtonShapeNextMono.ytSpecButtonShapeNextTonal { background-color: rgba(var(--spice-rgb-text), .1) !important; }

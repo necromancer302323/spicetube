@@ -3,6 +3,7 @@
 /* DESCRIPTION: Turns the artwork into a spinning record, in the player bar, in full screen and in Full App Display. */
 @keyframes spicetube-spin { to { transform: rotate(360deg); } }
 .ytmusicTrackInfoThumbnailWrapper { width: 48px !important; aspect-ratio: 1 !important; border-radius: 50% !important; overflow: hidden; }
+ytmusic-player-bar .image { width: auto !important; aspect-ratio: 1 !important; } /* covers of videos are wide, which made an oval */
 :is(.ytmusicTrackInfoThumbnailWrapper img, ytmusic-player-bar .image, .fad .fad-art, .spb-stage > img, .lyr-page > img) { border-radius: 50% !important; object-fit: cover !important; animation: spicetube-spin 12s steps(240) infinite; } /* 20 steps a second: less than a pixel each at this size */
 :is(.fad .fad-art, .spb-stage > img, .lyr-page > img) { animation-duration: 24s; animation-timing-function: linear; box-shadow: none !important; will-change: transform; }
 html.spicetube-paused :is(.ytmusicTrackInfoThumbnailWrapper img, ytmusic-player-bar .image, .fad .fad-art, .spb-stage > img, .lyr-page > img) { animation-play-state: paused; }

@@ -116,7 +116,7 @@ SOFTWARE.
   const track = (name, artists, album, ms) => ({ name: name.trim(), artists, artist: artists.join(" "), album, duration: ms / 1000 });
   async function fromLink(url) {
     const p = await Spicetube._call("spotify", { url });
-    if (!p) throw Error("Spicetube needs a reload first: click ↻ on its card in chrome://extensions, then press Cmd+R here."); // an older sw.js is still running
+    if (!p) throw Error(`Spicetube needs a reload first: click ↻ on its card in chrome://extensions, then press ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+R here.`); // an older sw.js is still running
     return { name: p.name, truncated: p.truncated, tracks: p.tracks.map((t) => track(t.title, t.subtitle.split(/,\u00a0/), "", t.duration)) };
   }
   function parseCSV(text) {

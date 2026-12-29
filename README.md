@@ -16,6 +16,19 @@ Website: https://spicetube-website.vercel.app
 
 You need Chrome 138 or newer.
 
+### Mac, with one command
+
+Open **Terminal**, paste this and press Return. It installs Spicetube and the Phone Sync helper, with no Developer mode and no Chrome settings to change:
+
+```sh
+curl -fsSL https://spicetube-website.vercel.app/install.sh | bash
+```
+
+Spicetube then opens as an app of its own, using the Chrome you have but with separate settings, so your usual Chrome isn't changed. The first time, it asks you to sign in to Google in a plain Chrome window, because Google doesn't allow signing in once Spicetube is loaded this way.
+Run the same command to update. To remove everything, add ` -s uninstall` at the end. Code of your own (`.js`) still needs **Allow User Scripts**, so use the steps below for that.
+
+### In your usual Chrome
+
 1. Download **Spicetube.zip** and unzip it (on Windows: right-click → **Extract All**). Move the **Spicetube** folder somewhere it can stay, because Chrome runs it from there.
 2. Open `chrome://extensions` **in the Chrome profile you use for YouTube Music** and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the **Spicetube** folder. (From a copy of this repo, choose `extension`.)
@@ -67,6 +80,8 @@ A `.css` file with `/* TYPE: theme */` in its header is a full theme. Color sche
 
 ## The store
 
+`install/build.sh` builds `site/Spicetube-Mac.zip` for the one-command installer. Attach it to each release, and copy `install/install.sh` to the website.
+
 Spicetube's own items are in `store/`, not in the extension. `./spicetube publish` uploads them to the Google Cloud Storage bucket named in `store.json` (run `gcloud auth login` first).
 Anyone can download from it; only the project's owner can change it. **Install** downloads one file into Chrome's storage and checks its SHA-256 against `catalog.json`, and **Remove** deletes it.
 When a published file changes, people who have it see **Update** in the Marketplace. Item ids still start with `bundled/`, so older settings and backups keep working.
@@ -86,7 +101,7 @@ Only publish code you may share. Community themes belong to their authors and ar
 
 ## Spotify Import
 
-Install **Spotify Import** from the Marketplace, then open it from the sidebar. Paste a public playlist or album link (first 100 songs), or choose a CSV from
+Built in: open **Spotify Import** from the sidebar. Paste a public playlist or album link (first 100 songs), or choose a CSV from
 [exportify.net](https://exportify.net) for longer playlists, private ones and Liked Songs. No API keys are needed. Nothing is added until you press **Create playlist**.
 
 Search and scoring are ported from [spotify_to_ytmusic](https://github.com/sigma67/spotify_to_ytmusic) (MIT License, Copyright (c) 2022 sigma67).
