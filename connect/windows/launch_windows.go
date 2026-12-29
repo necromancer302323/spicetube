@@ -35,8 +35,8 @@ func chromePath() string {
 	return ""
 }
 
-// Chrome's cookie file keeps site and name next to each other, followed by the encrypted value. Only their presence is checked.
-var signedInCookie = regexp.MustCompile(`\.youtube\.comSIDv[12]0`)
+// Chrome's cookie file keeps the site, sometimes the site it was used on, and the name next to each other, followed by the encrypted value. Only their presence is checked.
+var signedInCookie = regexp.MustCompile(`\.youtube\.com(https://youtube\.com)?SIDv[12]0`)
 
 func signedIn(profile string) bool {
 	b, _ := os.ReadFile(filepath.Join(profile, "Default", "Network", "Cookies"))
