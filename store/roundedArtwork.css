@@ -1,0 +1,6 @@
+/* NAME: Rounded Artwork */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Softer corners on album covers everywhere. */
+ytmusic-two-row-item-renderer .image-wrapper, ytmusic-two-row-item-renderer ytmusic-thumbnail-renderer img,
+ytmusic-responsive-list-item-renderer .left-items img, ytmusic-player-queue-item .thumbnail img,
+.ytmusicTrackInfoThumbnailWrapper, ytmusic-player-bar .image { border-radius: 14px !important; overflow: hidden; }

@@ -1,0 +1,64 @@
+/* NAME: Floating Panels */
+/* TYPE: theme */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Sidebar, page and player bar become separate rounded panels with gaps between them, like the newer Spotify. */
+/*
+[Black]
+text = ffffff
+subtext = b3b3b3
+main = 000000
+sidebar = 131313
+player = 131313
+card = 242424
+button = 1ed760
+button-active = 3be477
+tab-active = 2a2a2a
+notification = 2e2e2e
+[Midnight]
+text = eef2ff
+subtext = a3aed0
+main = 070a16
+sidebar = 11162a
+player = 11162a
+card = 1d2542
+button = 7c9cff
+button-active = a5bbff
+tab-active = 232d52
+notification = 232d52
+[Plum]
+text = fbeefc
+subtext = c3a3c7
+main = 0e0710
+sidebar = 1d1120
+player = 1d1120
+card = 2f1c34
+button = e58cf0
+button-active = f2b6f8
+tab-active = 3a2340
+notification = 3a2340
+[Clay]
+text = fff3ea
+subtext = c9b1a1
+main = 0f0a07
+sidebar = 1e1510
+player = 1e1510
+card = 32241b
+button = ff9b6a
+button-active = ffbd9b
+tab-active = 3d2c21
+notification = 3d2c21
+*/
+#mini-guide-background, tp-yt-app-drawer[persistent] #contentContainer, tp-yt-app-drawer[persistent] #guide-wrapper { background: var(--spice-main) !important; border: 0 !important; }
+tp-yt-app-drawer[persistent] #guide-content { box-sizing: border-box; width: calc(100% - 8px) !important; height: calc(100vh - 152px) !important; margin-left: 8px !important; border-radius: 12px !important; overflow: hidden auto !important; scrollbar-width: none; }
+tp-yt-app-drawer[persistent] :is(ytmusic-guide-renderer, ytmusic-guide-section-renderer, ytmusic-guide-entry-renderer, ytmusic-guide-entry-renderer tp-yt-paper-item) { box-sizing: border-box; width: 100% !important; }
+ytmusic-nav-bar, #nav-bar-background { background: var(--spice-main) !important; border: 0 !important; }
+#nav-bar-divider, #guide-divider { display: none !important; }
+html:root:not(.spb-fs) ytmusic-app-layout > :is(ytmusic-player-bar, ytmusic-miniplayer):not(#x) { left: 8px !important; right: auto !important; bottom: 8px !important; width: calc(100% - 16px) !important; border-radius: 12px !important; }
+html:not(.spb-fs) #player-bar-background { background: linear-gradient(transparent, var(--spice-main) 40%) !important; }
+ytmusic-search-box .search-box { border-radius: 24px !important; border-color: transparent !important; }
+:is(ytmusic-two-row-item-renderer .image-wrapper, ytmusic-two-row-item-renderer ytmusic-thumbnail-renderer img) { border-radius: 10px !important; }
+ytmusic-two-row-item-renderer { padding: 10px !important; box-sizing: border-box; border-radius: 12px; transition: background .15s; }
+ytmusic-two-row-item-renderer:hover { background: rgba(var(--spice-rgb-text), .07); }
+ytmusic-responsive-list-item-renderer { border: 0 !important; border-radius: 8px; }
+ytmusic-responsive-list-item-renderer:hover { background: rgba(var(--spice-rgb-text), .08); }
+ytmusic-player-page #side-panel { background: var(--spice-sidebar); border-radius: 12px; box-sizing: border-box; padding: 0 12px; }

@@ -1,0 +1,102 @@
+[
+ {
+  "type": "theme",
+  "name": "Modern",
+  "author": "walm-git",
+  "description": "Rounded covers, softer look and the Raleway font.",
+  "repo": "https://github.com/walm-git/Modern-YouTube-Music-Theme",
+  "url": "https://raw.githubusercontent.com/walm-git/Modern-YouTube-Music-Theme/main/mycustom.css",
+  "palette": {
+   "main": "030303",
+   "sidebar": "030303",
+   "player": "0f0f11",
+   "card": "212121",
+   "text": "ffffff",
+   "subtext": "aaaaaa",
+   "button": "ffffff",
+   "tab-active": "2a2a2c"
+  },
+  "fix": "ytmusic-player { border-radius: 30px !important; overflow: hidden !important; background: transparent !important; } ytmusic-player :is(#song-image, #thumbnail, yt-img-shadow, .html5-video-player, .song-media-controls) { border-radius: 30px !important; background-color: transparent !important; }"
+ },
+ {
+  "type": "theme",
+  "name": "NieR Automata",
+  "author": "anthonykour",
+  "description": "Gold on black, in the style of the game.",
+  "repo": "https://github.com/anthonykour/NieR-Automata-Style-Theme",
+  "url": "https://raw.githubusercontent.com/anthonykour/NieR-Automata-Style-Theme/main/NieR-Automata-Style-Theme.css",
+  "palette": {
+   "main": "0d0d0a",
+   "sidebar": "0d0d0a",
+   "player": "181711",
+   "card": "16150f",
+   "text": "f3edcf",
+   "subtext": "bdb9a7",
+   "button": "d7bd58",
+   "tab-active": "2b291c"
+  },
+  "fix": "html:not(#x) { --cust-ytmusic-medium-1: #b3a262; }"
+ },
+ {
+  "type": "theme",
+  "name": "Material You",
+  "author": "PASSSALOT",
+  "description": "Rounded, with a floating player bar and Material colors. Hides the full screen button.",
+  "repo": "https://github.com/PASSSALOT/materialyou-theme-for-pear-desktop",
+  "url": "https://raw.githubusercontent.com/PASSSALOT/materialyou-theme-for-pear-desktop/main/materialyou.css",
+  "palette": {
+   "main": "0a1615",
+   "sidebar": "0a1615",
+   "player": "162624",
+   "card": "20302e",
+   "text": "dee7e5",
+   "subtext": "b3c1bf",
+   "button": "65dfd1",
+   "tab-active": "20413d",
+   "button-active": "65dfd1",
+   "notification": "20302e"
+  },
+  "fix": "html:root { --m3-dock-height: 86px !important; } :is(ytmusic-miniplayer, ytmusic-player-bar)[slot=\"player-bar\"] { --m3-dock-max-width: 1240px; } ytmusic-app-layout > ytmusic-player-bar[slot=\"player-bar\"] #progress-bar#progress-bar { left: 14px !important; right: 46px !important; } ytmusic-app-layout > ytmusic-miniplayer[slot=\"player-bar\"] .ytMusicMiniPlayerProgressBarWrapper.ytMusicMiniPlayerProgressBarWrapper { left: 30px !important; right: 30px !important; } :is(.ytmusicTrackInfoThumbnailWrapper, .thumbnail-image-wrapper.ytmusic-player-bar) { flex: none !important; } html:not(.spicetube-tab) :is(ytmusic-app, ytmusic-popup-container, tp-yt-paper-dialog) :focus-visible { outline: none !important; } yt-icon-button:focus-visible { border-radius: 50% !important; } ytmusic-app-layout > ytmusic-player-bar[slot=\"player-bar\"] #progress-bar#progress-bar { top: 14px !important; } ytmusic-app-layout > ytmusic-miniplayer[slot=\"player-bar\"] .ytMusicMiniPlayerProgressBarWrapper.ytMusicMiniPlayerProgressBarWrapper { top: 12px !important; } ytmusic-app-layout > :is(ytmusic-miniplayer, ytmusic-player-bar)[slot=\"player-bar\"] { padding-top: 24px !important; } ytmusic-player-bar #play-pause-button#play-pause-button { width: 44px !important; height: 44px !important; padding: 0 !important; display: grid !important; place-items: center !important; } ytmusic-player-bar #play-pause-button#play-pause-button :is(button, yt-icon, .yt-icon-shape, svg) { width: 32px !important; height: 32px !important; padding: 0 !important; margin: 0 !important; }"
+ },
+ {
+  "type": "theme",
+  "name": "Pear Dark",
+  "author": "Insthic",
+  "description": "Quiet dark panels with blue accents.",
+  "repo": "https://github.com/Insthic/pear-dark-theme",
+  "url": "https://raw.githubusercontent.com/Insthic/pear-dark-theme/main/themes/pear-dark.css",
+  "palette": {
+   "main": "101114",
+   "sidebar": "121318",
+   "player": "181a20",
+   "card": "23262e",
+   "text": "f4f5f7",
+   "subtext": "acb1bc",
+   "button": "a6c8ff",
+   "tab-active": "303540"
+  },
+  "fix": "html:not(#x), html:not(#x) :is(ytmusic-app, ytmusic-popup-container, ytmusic-menu-popup-renderer) { --ytmusic-menu-popup-background: #23262e !important; } ytmusic-menu-popup-renderer:not(#x) { background: #23262e !important; }"
+ },
+ {
+  "type": "theme",
+  "name": "White",
+  "author": "seba970423",
+  "description": "A light version of YouTube Music.",
+  "repo": "https://github.com/seba970423/pear-desktop-white-theme",
+  "url": "https://raw.githubusercontent.com/seba970423/pear-desktop-white-theme/main/youtube-music-light-crimson.css",
+  "palette": {
+   "main": "030303",
+   "sidebar": "030303",
+   "player": "030303",
+   "card": "1c1c1c",
+   "text": "ffffff",
+   "subtext": "b0b0b0",
+   "button": "23ebc3",
+   "button-active": "23ebc3",
+   "tab-active": "262626",
+   "notification": "1c1c1c",
+   "notification-error": "3ad0d0"
+  },
+  "fix": ":is(.fad, .spb-stage, .lyr-page) { filter: invert(1) !important; } :is(.fad, .spb-stage, .lyr-page) :is(img, video, canvas) { filter: none !important; } .sm-swatches i { filter: invert(1); } .spicetube-glass-bg img { filter: none !important; } html.spb-fs, html.spb-fs :is(.fad, .spb-stage, .lyr-page), html.spb-fs :is(img, video, canvas, ytmusic-player-bar tp-yt-paper-slider):not(#x) { filter: none !important; }"
+ }
+]

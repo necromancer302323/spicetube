@@ -1,0 +1,120 @@
+# Spicetube
+
+Spicetify-style extensions, themes and snippets for YouTube Music on Chrome (including the installed app).
+
+## Download
+
+| | |
+|---|---|
+| **Spicetube** (the Chrome extension) | [Spicetube.zip](https://github.com/necromancer302323/spicetube/releases/latest/download/Spicetube.zip) |
+| **Spicetube Connect** for Mac (optional, for Phone Sync) | [SpicetubeConnect.pkg](https://github.com/necromancer302323/spicetube/releases/latest/download/SpicetubeConnect.pkg) |
+| **Spicetube Connect** for Windows (optional, for Phone Sync) | [SpicetubeConnect.exe](https://github.com/necromancer302323/spicetube/releases/latest/download/SpicetubeConnect.exe) |
+
+Website: https://spicetube-website.vercel.app
+
+## Install
+
+You need Chrome 138 or newer.
+
+1. Download **Spicetube.zip** and unzip it (on Windows: right-click → **Extract All**). Move the **Spicetube** folder somewhere it can stay, because Chrome runs it from there.
+2. Open `chrome://extensions` **in the Chrome profile you use for YouTube Music** and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the **Spicetube** folder. (From a copy of this repo, choose `extension`.)
+4. Click **Details** on Spicetube and turn on **Allow User Scripts**. Chrome needs this to run extensions from the store.
+5. Reload YouTube Music. **Marketplace** appears in the sidebar and under the flame icon.
+
+To update, download the zip again, replace the files in the same folder, and click reload on Spicetube in `chrome://extensions`.
+
+To control the music from your phone, see [Phone Sync](#phone-sync).
+
+To uninstall, remove Spicetube from `chrome://extensions`. YouTube Music itself is never modified.
+
+## How it maps to Spicetify
+
+| Spicetify | Spicetube |
+|---|---|
+| Patches `xpui/index.html` on disk | Chrome MV3 extension; there are no app files to patch |
+| `spicetifyWrapper` → `window.Spicetify` | `core.js` → `window.Spicetube` (also aliased as `Spicetify`) |
+| `color.ini`, `user.css`, `--spice-*` | Same format and variables, mapped in `theme-map.css` |
+| `config-xpui.ini` | `chrome.storage` via `sw.js` |
+| `Extensions/`, `CustomApps/marketplace` | the online store (`store/`), `marketplace.js` |
+| `spicetify apply` | `./spicetube apply`, then Cmd+R |
+
+## Add your own
+
+Marketplace → **Browse** downloads items from the online store and deletes them again, and **Installed** turns things on and off. For your own code, use Marketplace → Add your own (link, file or pasted code). From Terminal, which doesn't need Allow User Scripts:
+
+```sh
+./spicetube new my-extension      # starter file in extension/custom/
+./spicetube add ~/some-file.js    # also .css snippets and color.ini themes
+./spicetube list
+./spicetube remove some-file.js
+```
+
+```js
+// NAME: Example
+// DESCRIPTION: Shown in the Marketplace
+Spicetube.Player.addEventListener("songchange", (e) => Spicetube.showNotification(e.data.item.name));
+new Spicetube.Playbar.Button("Skip 15s", "next", () => Spicetube.Player.skipForward());
+```
+
+API: `Player`, `Queue`, `addToQueue`, `removeFromQueue`, `Platform.History`, `LocalStorage`, `Keyboard`, `Mousetrap`,
+`Topbar.Button`, `Playbar.Button`, `Playbar.Widget`, `Menu.Item`, `ContextMenu.Item`, `CustomApp`, `PopupModal`, `Settings`, `showNotification`.
+Times are milliseconds and volume is 0 to 1, as in Spicetify.
+
+A `.css` file with `/* TYPE: theme */` in its header is a full theme. Color schemes go in a comment, in `color.ini` format (see `store/themeSoft.css`).
+
+`Settings.register(id, { title, fields, onChange })` gives an extension a settings window, opened by the gear in the Marketplace. `Settings.attach(button, id)` opens it by right-click. See `store/glass.js`.
+
+## The store
+
+Spicetube's own items are in `store/`, not in the extension. `./spicetube publish` uploads them to the Google Cloud Storage bucket named in `store.json` (run `gcloud auth login` first).
+Anyone can download from it; only the project's owner can change it. **Install** downloads one file into Chrome's storage and checks its SHA-256 against `catalog.json`, and **Remove** deletes it.
+When a published file changes, people who have it see **Update** in the Marketplace. Item ids still start with `bundled/`, so older settings and backups keep working.
+
+Only publish code you may share. Community themes belong to their authors and are always loaded from their own GitHub repositories.
+
+## Community, updates, backup
+
+- **Community** lists GitHub repositories with the topic `spicetify-themes` (only their colors are used) plus the YouTube Music themes in `extension/community.json`. The list is kept for a day.
+- Items added from a link are checked for updates once a day. Nothing changes until you press **Update**.
+- **Backup & reset** saves everything to one `.json` file. Ctrl+Shift+E resets Spicetube even if the page is broken.
+
+## Playlists
+
+- **Save to Several Playlists**: right-click a song, or use the ⋮ menu, and choose **Save to several playlists**.
+- **Playlist Folders**: press **New folder** above your playlists in the sidebar. Drag playlists onto a folder, or use its pencil button. Folders exist only in Spicetube on this computer and are part of its backup. Your playlists themselves aren't changed.
+
+## Spotify Import
+
+Install **Spotify Import** from the Marketplace, then open it from the sidebar. Paste a public playlist or album link (first 100 songs), or choose a CSV from
+[exportify.net](https://exportify.net) for longer playlists, private ones and Liked Songs. No API keys are needed. Nothing is added until you press **Create playlist**.
+
+Search and scoring are ported from [spotify_to_ytmusic](https://github.com/sigma67/spotify_to_ytmusic) (MIT License, Copyright (c) 2022 sigma67).
+The Spotify link reader uses the public embed page, so a change by Spotify can break it. CSV import doesn't depend on that.
+
+## Phone Sync
+
+Control YouTube Music on any computer with Spicetube from the YouTube Music app on your iPhone or Android phone. Both show the same song, position, volume and queue. The music plays on the computer. Install it from the Marketplace. It needs version 0.11 or newer of the extension.
+
+**Without a code, on the same Wi-Fi:** install Spicetube Connect once: `SpicetubeConnect.pkg` on a Mac, `SpicetubeConnect.exe` on Windows 10 or later (on the website, or build them with `connect/build.sh`). It starts by itself, now and at every login. On the phone: YouTube Music → **Cast** → the name of your computer.
+
+**With a code**, on any computer and any network: press **Phone Sync** in the player bar → **Show TV code**. On the phone: YouTube Music → **Cast** → **Link with TV code** or **Add a device**. Not every version of the phone app has this. The link is renewed about every 5 days and then needs a new code.
+
+- **Windows:** the program has not been tried on a real Windows computer yet. Opening it copies it to `%LOCALAPPDATA%\Spicetube Connect`; remove it in Settings → Apps. Allow it through the firewall when Windows asks. It isn't signed, so SmartScreen warns about it.
+- **The Mac isn't under Cast?** Allow the local network on both. Mac: System Settings → Privacy & Security → Local Network → Spicetube Connect. iPhone: Settings → Apps → YouTube Music → Local Network.
+- Anyone on the same Wi-Fi can cast to the Mac while Spicetube Connect runs. To turn it off, use System Settings → General → Login Items & Extensions. To remove it:
+  `launchctl bootout gui/$(id -u)/app.spicetube.connect; sudo rm -r /Library/LaunchAgents/app.spicetube.connect.plist "/Library/Application Support/Spicetube"`
+- Without an Apple developer signature, macOS blocks the downloaded installer until people choose **Open Anyway**. `connect/build.sh` signs it when `SIGN_APP` and `SIGN_PKG` are set; it still has to be notarized after that.
+- YouTube Music has to stay open on the computer. The commands go through YouTube's cast service, so the phone can be on the same Wi-Fi or any other network.
+- Spicetube Connect (`connect/main.swift` for Mac, `connect/windows/` for Windows) exists because Chrome extensions can't announce anything on the local network. It only does that, and passes on the pairing code the phone made up.
+- Music that plays on the phone itself isn't synced, and the computer can't control it. Tap Cast to move it to the computer.
+- With several YouTube Music windows open, only the first one is linked.
+- `store/phoneSync.js` acts like a TV, and `connect` in `sw.js` passes its requests on. What was needed to do so comes from [yt-cast-receiver](https://github.com/patrickkfkan/yt-cast-receiver) (MIT License). This isn't an official YouTube API, so a change by YouTube can break it.
+
+## Limits
+
+- Vanilla-JS Spicetify extensions can work unmodified. Ones that need React, GraphQL, Cosmos or Spotify's page markup won't.
+- YouTube Music blocks `el.innerHTML = "..."`. Use `Spicetube.h(...)`, or `Spicetube.html(str)` for markup you trust.
+- Turning an extension off needs a page reload. After editing `core.js`, `bridge.js`, `marketplace.js`, `sw.js` or `manifest.json`, also click reload on Spicetube in `chrome://extensions`.
+- It relies on YouTube Music internals, so a site update can break parts of it. Those lookups are all in `core.js`.
+- Extensions run with full access to the YouTube Music page while you're signed in. Only add code you trust.

@@ -1,0 +1,4 @@
+/* NAME: Hide Comments Tab */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Removes the Comments tab from the now playing page. */
+ytmusic-player-page tp-yt-paper-tab:nth-of-type(3):nth-last-of-type(2) { display: none !important; }

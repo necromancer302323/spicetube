@@ -1,0 +1,60 @@
+/* NAME: Terminal */
+/* TYPE: theme */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Looks like a command line: one typewriter font everywhere, square corners and thin lines around every panel. */
+/*
+[Green]
+text = b8f5c0
+subtext = 6fae7a
+main = 060a07
+sidebar = 060a07
+player = 060a07
+card = 0e1710
+button = 4dff7c
+button-active = a4ffbb
+tab-active = 14301b
+notification = 14301b
+[Amber]
+text = ffd9a0
+subtext = b98a4e
+main = 0b0805
+sidebar = 0b0805
+player = 0b0805
+card = 1a130a
+button = ffb000
+button-active = ffd27a
+tab-active = 33240d
+notification = 33240d
+[Ice]
+text = d6ecff
+subtext = 7d9bb5
+main = 070b10
+sidebar = 070b10
+player = 070b10
+card = 101923
+button = 5ac8fa
+button-active = a5e2ff
+tab-active = 17293a
+notification = 17293a
+[Mono]
+text = e6e6e6
+subtext = 8c8c8c
+main = 0a0a0a
+sidebar = 0a0a0a
+player = 0a0a0a
+card = 171717
+button = ffffff
+button-active = cccccc
+tab-active = 2a2a2a
+notification = 2a2a2a
+*/
+html :not(svg, svg *, yt-icon, tp-yt-iron-icon) { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace !important; letter-spacing: -.01em; }
+html :is(img, button, input, .image-wrapper, .search-box, yt-img-shadow, ytmusic-thumbnail-renderer, ytmusic-two-row-item-renderer *, tp-yt-paper-item, ytmusic-menu-popup-renderer, tp-yt-paper-listbox, ytmusic-player-queue-item, ytmusic-chip-cloud-chip-renderer *, ytmusic-navigation-button-renderer, .spicetube-btn, .spicetube-guide-entry, .spicetube-menu, .spicetube-menu button, .spicetube-modal, .spicetube-toast, .sm *, .lyr, #song-image, #song-video, #player) { border-radius: 0 !important; }
+ytmusic-nav-bar { border-bottom: 1px solid rgba(var(--spice-rgb-button), .35) !important; box-sizing: border-box; }
+#guide-wrapper { border-right: 1px solid rgba(var(--spice-rgb-button), .35) !important; box-sizing: border-box; }
+ytmusic-app-layout > :is(ytmusic-player-bar, ytmusic-miniplayer) { border-top: 1px solid rgba(var(--spice-rgb-button), .35) !important; box-sizing: border-box; }
+#nav-bar-divider { display: none !important; }
+:is(ytmusic-two-row-item-renderer, ytmusic-player-page #main-panel) :is(.image-wrapper, ytmusic-thumbnail-renderer) { outline: 1px solid rgba(var(--spice-rgb-text), .2); }
+ytmusic-guide-entry-renderer[active] tp-yt-paper-item, .spicetube-guide-entry.active { box-shadow: inset 3px 0 0 var(--spice-button); }
+:is(ytmusic-carousel-shelf-basic-header-renderer, ytmusic-shelf-renderer) .title { font-size: 20px !important; }
+:is(ytmusic-carousel-shelf-basic-header-renderer, ytmusic-shelf-renderer) .title::before { content: "> "; color: var(--spice-button); }

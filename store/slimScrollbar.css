@@ -1,0 +1,4 @@
+/* NAME: Slim Scrollbar */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Thin scrollbars that match your theme. */
+* { scrollbar-width: thin !important; scrollbar-color: rgba(var(--spice-rgb-text), .3) transparent !important; }

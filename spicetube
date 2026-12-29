@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// Spicetube CLI: manage file-based extensions, themes and snippets. After a change, press Cmd+R in YouTube Music.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import vm from "node:vm";
+import { spawnSync } from "node:child_process";
+const home = path.dirname(fs.realpathSync(import.meta.filename));
+const root = path.join(home, "extension"), store = path.join(home, "store"), dist = path.join(home, "dist");
+const custom = path.join(root, "custom");
+const OK = /\.(js|mjs|css|ini)$/;
+const [cmd, arg] = process.argv.slice(2);
+const die = (m) => { console.error(m); process.exit(1); };
+const ls = (d) => fs.readdirSync(path.join(root, d)).filter((f) => OK.test(f)).sort().map((f) => `${d}/${f}`);
+const meta = (p) => fs.readFileSync(path.join(root, p), "utf8").match(/NAME:\s*(.+?)\s*(?:\*\/)?$/m)?.[1] || path.basename(p);
+function apply() {
+  const files = ls("custom");
+  fs.writeFileSync(path.join(root, "index.json"), JSON.stringify(files, null, 1));
+  return files;
+}
+// store/ -> dist/: every file under a name that contains its hash, plus the catalog the Marketplace reads
+function build() {
+  const parse = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(root, "parse.js"), "utf8") + ";globalThis.parseMeta = parseMeta; globalThis.parseIni = parseIni; globalThis.cssSchemes = cssSchemes;", parse);
+  fs.rmSync(dist, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dist, "files"), { recursive: true });
+  const items = fs.readdirSync(store).filter((f) => OK.test(f)).sort().map((file) => {
+    const code = fs.readFileSync(path.join(store, file), "utf8"), hash = crypto.createHash("sha256").update(code).digest("hex");
+    const ext = file.split(".").pop(), css = ext === "css", m = parse.parseMeta(code, file);
+    const type = ext === "ini" || (css && m.type === "theme") ? "theme" : css ? "snippet" : "extension";
+    const name = `${file.slice(0, -ext.length - 1)}.${hash.slice(0, 10)}.${ext}`;
+    fs.writeFileSync(path.join(dist, "files", name), code);
+    return { id: `bundled/${file}`, path: name, hash, name: m.name, description: m.description, author: m.author, type, ...(type === "theme" && { full: css, schemes: css ? parse.cssSchemes(code) : parse.parseIni(code) }) };
+  });
+  fs.writeFileSync(path.join(dist, "catalog.json"), JSON.stringify({ items }));
+  return items.length;
+}
+function publish() {
+  const { bucket, project } = JSON.parse(fs.readFileSync(path.join(home, "store.json"), "utf8")), n = build();
+  const upload = (from, to, type, cache) => { if (spawnSync("gcloud", ["storage", "cp", ...from, `gs://${bucket}/${to}`, `--project=${project}`, `--content-type=${type}; charset=utf-8`, `--cache-control=${cache}`, "--no-user-output-enabled"], { stdio: "inherit" }).status) die("Publishing stopped. If your Google login has expired, run: gcloud auth login"); };
+  const files = fs.readdirSync(path.join(dist, "files"));
+  for (const [ext, type] of Object.entries({ js: "text/javascript", mjs: "text/javascript", css: "text/css", ini: "text/plain" })) {
+    const list = files.filter((f) => f.endsWith(`.${ext}`)).map((f) => path.join(dist, "files", f));
+    if (list.length) upload(list, "files/", type, "public, max-age=31536000, immutable");
+  }
+  upload([path.join(dist, "catalog.json")], "catalog.json", "application/json", "no-cache"); // last, so it never lists a file that isn't there yet
+  console.log(`Published ${n} items to ${bucket}.`);
+}
+fs.mkdirSync(custom, { recursive: true });
+switch (cmd) {
+  case "add": {
+    if (!arg || !fs.existsSync(arg)) die("Usage: spicetube add <file.js|file.css|color.ini>");
+    if (!OK.test(arg)) die("Only .js, .mjs, .css and .ini files are supported.");
+    fs.copyFileSync(arg, path.join(custom, path.basename(arg)));
+    apply(); console.log(`Added and enabled ${path.basename(arg)}. Press Cmd+R in YouTube Music.`); break;
+  }
+  case "remove": {
+    const f = arg && path.join(custom, path.basename(arg));
+    if (!f || !fs.existsSync(f)) die("Not found. Only files added with `spicetube add` can be removed. See: spicetube list");
+    fs.rmSync(f); apply(); console.log(`Removed ${path.basename(f)}. Press Cmd+R in YouTube Music.`); break;
+  }
+  case "new": {
+    if (!arg) die("Usage: spicetube new <name>");
+    const f = path.join(custom, `${path.basename(arg).replace(/\.js$/, "")}.js`);
+    if (fs.existsSync(f)) die(`${f} already exists.`);
+    fs.writeFileSync(f, `// NAME: ${arg}\n// AUTHOR: me\n// DESCRIPTION: What it does\n(() => {\n  Spicetube.Player.addEventListener("songchange", (e) => {\n    Spicetube.showNotification(\`Now playing: \${e.data.item.name}\`);\n  });\n})();\n`);
+    apply(); console.log(`Created ${f}`); break;
+  }
+  case "apply": console.log(`Indexed ${apply().length} files.`); break;
+  case "list": for (const p of apply()) console.log(`${p.padEnd(34)} ${meta(p)}`); break;
+  case "build": console.log(`Built ${build()} items into dist/.`); break;
+  case "publish": publish(); break;
+  case "path": console.log(root); break;
+  case "open": spawnSync("open", ["-a", "YouTube Music"], { stdio: "inherit" }); break;
+  default: console.log("spicetube <command>\n  add <file>     install a .js extension, .css snippet or color.ini theme\n  remove <file>  uninstall a file you added\n  new <name>     create a starter extension\n  list           show everything installed\n  apply          rebuild the index after editing files by hand\n  publish        upload store/ to the online store\n  path           print the folder to load in Chrome\n  open           open YouTube Music");
+}

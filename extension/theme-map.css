@@ -1,0 +1,82 @@
+/* Maps --spice-* onto YouTube Music's own variables. Only loaded while a theme is active. */
+html:root, ytmusic-app, ytmusic-app-layout, ytmusic-player-page, ytmusic-popup-container/*surfaces*/ {
+  --ytmusic-text-primary: var(--spice-text) !important;
+  --ytmusic-text-secondary: var(--spice-subtext) !important;
+  --ytmusic-overlay-text-primary: var(--spice-text) !important;
+  --ytmusic-overlay-text-secondary: var(--spice-subtext) !important;
+  --ytmusic-player-page-tab-text-color: var(--spice-subtext) !important;
+  --ytmusic-guide-signin-promo-text-secondary: var(--spice-subtext) !important;
+  --ytmusic-inline-badge-color: var(--spice-subtext) !important;
+  --ytmusic-search-box-text-secondary: var(--spice-subtext) !important;
+  --ytmusic-search-suggestion-text-secondary: var(--spice-subtext) !important;
+  --ytmusic-alert-with-actions-header-text: var(--spice-text) !important;
+  --ytmusic-text-primary-inverse: var(--spice-on-text) !important;
+  --ytmusic-card-shelf-renderer-filled-button-label-color: var(--spice-on-text) !important;
+  --ytmusic-divider: rgba(var(--spice-rgb-text), 0.1) !important;
+  --ytmusic-guide-divider: rgba(var(--spice-rgb-text), 0.15) !important;
+  --ytmusic-guide-hover: rgba(var(--spice-rgb-text), 0.2) !important;
+  --ytmusic-color-close-button: rgba(var(--spice-rgb-text), 0.6) !important;
+  --ytmusic-color-white-opacity-0-05: rgba(var(--spice-rgb-text), 0.05) !important;
+  --ytmusic-color-white1-alpha10: rgba(var(--spice-rgb-text), 0.1) !important;
+  --ytmusic-explore-chip-background: rgba(var(--spice-rgb-text), 0.15) !important;
+  --ytmusic-menu-item-focus-background-color: rgba(var(--spice-rgb-text), 0.07) !important;
+  --ytmusic-menu-renderer-button-hover-background: rgba(var(--spice-rgb-text), 0.1) !important;
+  --ytmusic-overlay-button-secondary: rgba(var(--spice-rgb-text), 0.1) !important;
+  --ytmusic-player-bar-repeat-disabled: rgba(var(--spice-rgb-text), 0.4) !important;
+  --ytmusic-player-controls-button-disabled: rgba(var(--spice-rgb-text), 0.3) !important;
+  --ytmusic-player-page-tab-disabled-text-color: rgba(var(--spice-rgb-text), 0.35) !important;
+  --ytmusic-search-suggestion-focus-active-background: rgba(var(--spice-rgb-text), 0.1) !important;
+  --ytmusic-chip-cloud-chip-renderer-focus-background: rgba(var(--spice-rgb-text), 0.3) !important;
+  --ytmusic-color-white1: var(--spice-text) !important;
+  --ytmusic-color-grey2: var(--spice-subtext) !important;
+  --ytmusic-color-grey3: var(--spice-subtext) !important;
+  --ytmusic-color-black1: var(--spice-player) !important;
+  --ytmusic-color-black4: var(--spice-main) !important;
+  --ytmusic-background: var(--spice-main) !important;
+  --ytmusic-general-background-a: var(--spice-main) !important;
+  --ytmusic-general-background-c: var(--spice-main) !important;
+  --ytmusic-brand-background-solid: var(--spice-player) !important;
+  --ytmusic-player-bar-background: var(--spice-player) !important;
+  --ytmusic-player-page-background: var(--spice-main) !important;
+  --ytmusic-tabs-stuck-background: var(--spice-main) !important;
+  --ytmusic-search-background: var(--spice-card) !important;
+  --ytmusic-menu-popup-background: var(--spice-card) !important;
+  --ytmusic-dialog-background-color: var(--spice-card) !important;
+  --ytmusic-dropdown-background: var(--spice-card) !important;
+  --ytmusic-av-toggle-background: var(--spice-card) !important;
+  --ytmusic-playback-progress-color: var(--spice-button) !important;
+  --ytmusic-play-pause-button-background: var(--spice-button) !important;
+  --yt-sys-color-baseline--static-brand-red: var(--spice-button) !important;
+  --yt-sys-color-baseline--static-magenta: var(--spice-button-active) !important;
+  --yt-spec-text-primary: var(--spice-text) !important;
+  --yt-spec-text-secondary: var(--spice-subtext) !important;
+  --yt-spec-icon-inactive: var(--spice-text) !important;
+  --yt-spec-static-brand-red: var(--spice-button) !important;
+  --yt-spec-themed-blue: var(--spice-button) !important;
+  --yt-spec-call-to-action: var(--spice-button) !important;
+  --paper-slider-active-color: var(--spice-button) !important;
+  --paper-slider-knob-color: var(--spice-button) !important;
+}
+html, body, ytmusic-app, ytmusic-app-layout, ytmusic-browse-response, ytmusic-search-page, #player-page { background: var(--spice-main) !important; }
+ytmusic-browse-response .background-gradient { background-image: linear-gradient(to bottom, rgba(var(--spice-rgb-main), .3), var(--spice-main)) !important; }
+#nav-bar-background, ytmusic-nav-bar { background: var(--spice-main) !important; }
+/* YouTube Music always leaves 12px beside its bars for a scrollbar. 100% leaves room only when there is one. */
+ytmusic-app-layout > :is([slot="nav-bar"], [slot="player-bar"]) { width: 100% !important; }
+#nav-bar-divider { border-color: rgba(var(--spice-rgb-text), .1) !important; }
+#mini-guide-background, #guide-wrapper, #guide-content, tp-yt-app-drawer #contentContainer, ytmusic-guide-renderer { background: var(--spice-sidebar) !important; }
+#player-bar-background, ytmusic-player-bar, ytmusic-miniplayer { background: var(--spice-player) !important; }
+tp-yt-paper-listbox, ytmusic-menu-popup-renderer { background: var(--spice-card) !important; }
+ytmusic-search-box { --ytmusic-search-bar-background: var(--spice-card) !important; }
+ytmusic-player-queue-item[selected], ytmusic-guide-entry-renderer[active] tp-yt-paper-item { background: var(--spice-tab-active) !important; }
+yt-formatted-string, .ytAttributedStringHost { text-decoration-color: currentColor; }
+ytmusic-miniplayer, ytmusic-miniplayer .ytmusicTrackInfoTitle, ytmusic-miniplayer button:not(.spicetube-btn) { color: var(--spice-text) !important; }
+ytmusic-miniplayer .ytmusicTrackInfoByline { color: var(--spice-subtext) !important; }
+ytmusic-guide-entry-renderer yt-icon:not(.ytmusic-play-button-renderer), ytmusic-nav-bar yt-icon, ytmusic-menu-popup-renderer yt-icon { color: var(--spice-text) !important; fill: currentColor; }
+/* Sidebar playlist play button: dark icon on an accent circle, but no circle while playing or loading */
+ytmusic-guide-entry-renderer:not([is-primary]):not([play-button-state="playing"]):not([play-button-state="loading"]) #play-button:not(:focus-visible) { background-color: var(--spice-button) !important; --ytmusic-play-button-guide-icon-color: var(--spice-on-button) !important; }
+ytmusic-guide-entry-renderer[play-button-state="playing"]:not([is-primary]) #play-button { --ytmusic-play-button-guide-icon-color: var(--spice-text) !important; }
+::selection { background: var(--spice-button); color: var(--spice-on-button); }
+.ytmusicPlayerControlsPlayPauseButton button { background: var(--spice-button) !important; color: var(--spice-on-button) !important; }
+.ytMusicMiniPlayerProgressBar::-webkit-slider-thumb { background-color: var(--spice-button) !important; }
+.ytSpecButtonShapeNextMono:is(.ytSpecButtonShapeNextTonal, .ytSpecButtonShapeNextText, .ytSpecButtonShapeNextOutline), ytmusic-player-bar ytmusic-menu-renderer :is(button, yt-icon) { color: var(--spice-text) !important; }
+.ytSpecButtonShapeNextMono.ytSpecButtonShapeNextTonal { background-color: rgba(var(--spice-rgb-text), .1) !important; }

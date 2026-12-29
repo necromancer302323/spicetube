@@ -1,0 +1,49 @@
+/* NAME: Magazine */
+/* TYPE: theme */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Large serif headlines, thin rules and square covers with plenty of space, like a printed music magazine. */
+/*
+[Ink]
+text = f4f1ea
+subtext = a8a398
+main = 12110f
+sidebar = 12110f
+player = 1a1917
+card = 262420
+button = e9523f
+button-active = ff7a68
+tab-active = 2c2a25
+notification = 2c2a25
+[Navy]
+text = f2f0e8
+subtext = a3aab8
+main = 0c1424
+sidebar = 0c1424
+player = 121c30
+card = 1c2942
+button = e8c468
+button-active = f4d98f
+tab-active = 22314e
+notification = 22314e
+[Moss]
+text = f0f0e4
+subtext = a7ae98
+main = 10140e
+sidebar = 10140e
+player = 181d15
+card = 252c20
+button = b6cf7a
+button-active = cfe39c
+tab-active = 2c3526
+notification = 2c3526
+*/
+:is(ytmusic-carousel-shelf-basic-header-renderer, ytmusic-shelf-renderer, ytmusic-responsive-header-renderer, ytmusic-immersive-header-renderer, ytmusic-card-shelf-renderer, ytmusic-header-renderer) :is(.title, h1, h2, h1 *, h2 *), .sm-head h1, .sm h2, .sm h3, .spicetube-modal h1, .fad h1, .lyr-page b, .lyr.full .lyr-body, .ytmusicTrackInfoTitle, ytmusic-player-bar .title { font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif !important; letter-spacing: -.01em; }
+:is(ytmusic-carousel-shelf-basic-header-renderer, ytmusic-shelf-renderer) .title { font-size: 34px !important; line-height: 1.15 !important; font-weight: 600 !important; }
+ytmusic-carousel-shelf-renderer { border-top: 1px solid rgba(var(--spice-rgb-text), .18); padding-top: 18px; }
+ytmusic-two-row-item-renderer:not([aspect-ratio="MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_CIRCLE"]) :is(.image-wrapper, ytmusic-thumbnail-renderer, img), :is(ytmusic-responsive-list-item-renderer .left-items, ytmusic-player-queue-item .thumbnail) img, ytmusic-player-page :is(#song-image, #song-video, #player, #thumbnail, #thumbnail img), :is(.spicetube-modal, .sm-card, .spicetube-menu) { border-radius: 0 !important; }
+ytmusic-two-row-item-renderer .title { font-family: ui-serif, "New York", Georgia, serif !important; font-size: 17px !important; }
+ytmusic-search-box .search-box { border-radius: 0 !important; border-width: 0 0 1px !important; background: transparent !important; }
+:is(ytmusic-guide-entry-renderer tp-yt-paper-item, .spicetube-guide-entry) { border-radius: 0 !important; background: transparent !important; }
+:is(ytmusic-guide-entry-renderer[active] tp-yt-paper-item, .spicetube-guide-entry.active) { box-shadow: inset 2px 0 0 var(--spice-button); }
+#guide-wrapper { border-right: 1px solid rgba(var(--spice-rgb-text), .14) !important; }
+ytmusic-navigation-button-renderer, ytmusic-navigation-button-renderer button { border-radius: 0 !important; }

@@ -1,0 +1,185 @@
+// Spicetube Connect. Lets phones on the same Wi-Fi find this Mac under Cast in YouTube Music, which a Chrome extension can't do by itself.
+// It answers "any devices here?" (SSDP), and hands the phone's one-time pairing code to Spicetube (DIAL). Everything after that is in store/phoneSync.js.
+import Foundation
+
+let lanPort: UInt16 = 38520 // phones
+let pagePort: UInt16 = 38521 // Spicetube, only from this Mac. Also in sw.js and manifest.json
+let group = "239.255.255.250"
+setvbuf(stdout, nil, _IOLBF, 0)
+signal(SIGPIPE, SIG_IGN)
+func log(_ s: String) { print(Date().formatted(date: .omitted, time: .standard), s) }
+func die(_ s: String) -> Never { log(s); exit(1) }
+func xml(_ s: String) -> String { s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;") }
+
+let name = ProcessInfo.processInfo.environment["SPICETUBE_NAME"] ?? Host.current().localizedName ?? "Mac"
+let id: String = {
+  if let old = UserDefaults.standard.string(forKey: "id") { return old }
+  let new = UUID().uuidString.lowercased(); UserDefaults.standard.set(new, forKey: "id"); return new
+}()
+
+// ---- Codes on their way to Spicetube
+let lock = NSCondition()
+var codes: [String] = [], waiting = 0, seen = Date.distantPast, opened = Date.distantPast, blocked = false
+
+func received(_ code: String) {
+  lock.lock(); defer { lock.unlock() }
+  codes = codes.suffix(4) + [code]
+  lock.broadcast()
+  if waiting > 0 || seen.timeIntervalSinceNow > -3 || opened.timeIntervalSinceNow > -30 || ProcessInfo.processInfo.environment["SPICETUBE_NO_OPEN"] != nil { return }
+  opened = Date()
+  log("Opening YouTube Music")
+  let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh")
+  p.arguments = ["-c", "open -a 'YouTube Music' || open -a 'Google Chrome' https://music.youtube.com/"]
+  try? p.run()
+}
+/// Answers when there is a code, or after 20 seconds. Chrome stops the extension's worker after 30.
+func poll(hold: Bool) -> String {
+  lock.lock(); defer { lock.unlock() }
+  waiting += 1
+  let end = Date().addingTimeInterval(20), was = blocked
+  while hold, codes.isEmpty, blocked == was, lock.wait(until: end) {}
+  waiting -= 1; seen = Date()
+  let data = try! JSONSerialization.data(withJSONObject: ["name": name, "blocked": blocked, "codes": codes])
+  codes = []
+  return String(decoding: data, as: UTF8.self)
+}
+
+// ---- A very small web server
+struct Request { var method = "", path = "", headers: [String: String] = [:], body = "" }
+struct Response { var status = "200 OK", type = "application/xml", headers = "", body = "" }
+
+func address(_ ip: in_addr_t, _ port: UInt16) -> sockaddr_in {
+  sockaddr_in(sin_len: UInt8(MemoryLayout<sockaddr_in>.size), sin_family: sa_family_t(AF_INET), sin_port: port.bigEndian, sin_addr: in_addr(s_addr: ip), sin_zero: (0, 0, 0, 0, 0, 0, 0, 0))
+}
+let addressSize = socklen_t(MemoryLayout<sockaddr_in>.size)
+func with<T>(_ a: inout sockaddr_in, _ f: (UnsafeMutablePointer<sockaddr>) -> T) -> T { withUnsafeMutablePointer(to: &a) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1, f) } }
+func text(_ a: sockaddr_in) -> String { String(cString: inet_ntoa(a.sin_addr)) }
+func set(_ fd: Int32, _ level: Int32, _ option: Int32, _ value: Int32 = 1) { var v = value; setsockopt(fd, level, option, &v, 4) }
+
+func read(_ fd: Int32) -> Request? {
+  var data = Data(), buffer = [UInt8](repeating: 0, count: 4096), head: Range<Data.Index>?, length = 0, r = Request()
+  let end = Date().addingTimeInterval(10)
+  while head == nil || data.count < head!.upperBound + length {
+    let n = recv(fd, &buffer, buffer.count, 0)
+    if n <= 0 || data.count > 16384 || Date() > end { return nil }
+    data.append(contentsOf: buffer[0..<n])
+    if head == nil, let found = data.range(of: Data("\r\n\r\n".utf8)) {
+      head = found
+      let lines = String(decoding: data[..<found.lowerBound], as: UTF8.self).components(separatedBy: "\r\n"), first = lines[0].split(separator: " ")
+      if first.count < 2 { return nil }
+      r.method = String(first[0]); r.path = String(first[1].split(separator: "?")[0])
+      for l in lines.dropFirst() { if let c = l.firstIndex(of: ":") { r.headers[l[..<c].lowercased()] = l[l.index(after: c)...].trimmingCharacters(in: .whitespaces) } }
+      length = Int(r.headers["content-length"] ?? "0") ?? -1
+      if length < 0 || length > 4096 { return nil }
+    }
+  }
+  r.body = String(decoding: data[head!.upperBound...], as: UTF8.self)
+  return r
+}
+
+func serve(_ port: UInt16, onlyThisMac: Bool, _ answer: @escaping (Request, String) -> Response) {
+  let server = socket(AF_INET, SOCK_STREAM, 0)
+  set(server, SOL_SOCKET, SO_REUSEADDR)
+  var a = address(onlyThisMac ? inet_addr("127.0.0.1") : INADDR_ANY, port)
+  if with(&a, { bind(server, $0, addressSize) }) != 0 || listen(server, 16) != 0 { die(errno == EADDRINUSE ? "Spicetube Connect is already running." : "Can't use port \(port): \(String(cString: strerror(errno)))") }
+  let room = DispatchSemaphore(value: 24)
+  Thread {
+    while true {
+      room.wait()
+      let fd = accept(server, nil, nil)
+      if fd < 0 { room.signal(); usleep(100_000); continue }
+      Thread {
+        defer { close(fd); room.signal() }
+        var limit = timeval(tv_sec: 5, tv_usec: 0)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size)); setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+        guard let r = read(fd) else { return }
+        var here = sockaddr_in(), size = addressSize
+        _ = with(&here) { getsockname(fd, $0, &size) }
+        let out = answer(r, text(here))
+        let bytes = Array("HTTP/1.1 \(out.status)\r\nContent-Type: \(out.type); charset=utf-8\r\nContent-Length: \(out.body.utf8.count)\r\nConnection: close\r\n\(out.headers)\r\n\(out.body)".utf8)
+        var sent = 0
+        while sent < bytes.count { let n = bytes[sent...].withUnsafeBytes { send(fd, $0.baseAddress, $0.count, 0) }; if n <= 0 { return }; sent += n }
+      }.start()
+    }
+  }.start()
+}
+
+// For Spicetube. Websites can also send requests to this address, but they can't pretend to be an extension.
+serve(pagePort, onlyThisMac: true) { r, _ in
+  guard r.method == "POST", ["/poll", "/hello"].contains(r.path), r.headers["origin"]?.hasPrefix("chrome-extension://") == true, r.headers["host"] == "127.0.0.1:\(pagePort)" else { return Response(status: "403 Forbidden") }
+  return Response(type: "application/json", body: poll(hold: r.path == "/poll")) // hello: is it installed?
+}
+// For phones
+serve(lanPort, onlyThisMac: false) { r, ip in
+  let origin = r.headers["origin"] ?? ""
+  if ["http", "file:", "null"].contains(where: origin.hasPrefix) { return Response(status: "403 Forbidden") } // a website, not an app
+  let base = "http://\(ip):\(lanPort)"
+  switch (r.method, r.path) {
+  case ("GET", "/device.xml"):
+    return Response(headers: "Application-URL: \(base)/apps\r\n", body: """
+    <?xml version="1.0"?>
+    <root xmlns="urn:schemas-upnp-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><URLBase>\(base)</URLBase><device><deviceType>urn:dial-multiscreen-org:device:dial:1</deviceType><friendlyName>\(xml(name))</friendlyName><manufacturer>Spicetube</manufacturer><modelName>Mac</modelName><UDN>uuid:\(id)</UDN><serviceList><service><serviceType>urn:dial-multiscreen-org:service:dial:1</serviceType><serviceId>urn:dial-multiscreen-org:serviceId:dial</serviceId><controlURL>/none</controlURL><eventSubURL>/none</eventSubURL><SCPDURL>/none</SCPDURL></service></serviceList></device></root>
+    """)
+  case ("GET", "/apps/YouTube"):
+    return Response(body: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<service xmlns=\"urn:dial-multiscreen-org:schemas:dial\" dialVer=\"1.7\"><name>YouTube</name><options allowStop=\"false\"/><state>running</state><link rel=\"run\" href=\"1\"/></service>")
+  case ("POST", "/apps/YouTube"):
+    var form: [String: String] = [:]
+    for q in URLComponents(string: "?" + r.body)?.queryItems ?? [] { form[q.name] = q.value }
+    // The YouTube Music app says it is the YouTube app with the topic "music". The YouTube app itself isn't supported.
+    guard let code = form["pairingCode"], code.range(of: "^[A-Za-z0-9_-]{1,100}$", options: .regularExpression) != nil, form["theme"] == "m" || form["topic"] == "music" else { return Response(status: "503 Service Unavailable") }
+    log("A phone wants to connect")
+    received(code)
+    return Response(headers: "Location: \(base)/apps/YouTube/1\r\n")
+  default: return Response(status: "404 Not Found")
+  }
+}
+
+// ---- Being found
+let udp = socket(AF_INET, SOCK_DGRAM, 0)
+set(udp, SOL_SOCKET, SO_REUSEADDR); set(udp, SOL_SOCKET, SO_REUSEPORT)
+var any = address(INADDR_ANY, 1900)
+if with(&any, { bind(udp, $0, addressSize) }) != 0 { die("Can't listen for phones: \(String(cString: strerror(errno)))") }
+
+// Again and again, because the Mac can move to another network. Joining twice does nothing.
+Thread {
+  while true {
+    var list: UnsafeMutablePointer<ifaddrs>?
+    getifaddrs(&list)
+    var i = list
+    while let p = i?.pointee {
+      if let a = p.ifa_addr, a.pointee.sa_family == sa_family_t(AF_INET), p.ifa_flags & UInt32(IFF_MULTICAST) != 0, p.ifa_flags & UInt32(IFF_UP) != 0, p.ifa_flags & UInt32(IFF_LOOPBACK) == 0 {
+        var m = ip_mreq(imr_multiaddr: in_addr(s_addr: inet_addr(group)), imr_interface: a.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr })
+        setsockopt(udp, IPPROTO_IP, IP_ADD_MEMBERSHIP, &m, socklen_t(MemoryLayout<ip_mreq>.size))
+      }
+      i = p.ifa_next
+    }
+    freeifaddrs(list)
+    // Without the Local Network permission nothing arrives, and macOS says nothing about it. Sending does fail.
+    let ask = Array("M-SEARCH * HTTP/1.1\r\nHOST: \(group):1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: spicetube:check\r\n\r\n".utf8)
+    var to = address(inet_addr(group), 1900)
+    let failed = with(&to) { sendto(udp, ask, ask.count, 0, $0, addressSize) } < 0 && (errno == EHOSTUNREACH || errno == EPERM)
+    lock.lock()
+    if failed != blocked { blocked = failed; lock.broadcast(); log(failed ? "macOS blocks this program from the local network, or there is no network." : "Phones can find this Mac.") }
+    lock.unlock()
+    sleep(15)
+  }
+}.start()
+
+log("Ready as “\(name)”")
+let types = ["urn:dial-multiscreen-org:service:dial:1", "urn:dial-multiscreen-org:device:dial:1", "upnp:rootdevice", "ssdp:all"]
+var buffer = [UInt8](repeating: 0, count: 2048)
+while true {
+  var from = sockaddr_in(), size = addressSize
+  let n = with(&from) { recvfrom(udp, &buffer, buffer.count, 0, $0, &size) }
+  if n <= 0 { usleep(100_000); continue }
+  let lines = String(decoding: buffer[0..<n], as: UTF8.self).components(separatedBy: "\r\n")
+  guard lines[0].hasPrefix("M-SEARCH"), let st = lines.first(where: { $0.lowercased().hasPrefix("st:") })?.dropFirst(3).trimmingCharacters(in: .whitespaces), types.contains(st) else { continue }
+  // Which of this Mac's addresses the phone can reach
+  let probe = socket(AF_INET, SOCK_DGRAM, 0)
+  var here = sockaddr_in(), hereSize = addressSize
+  let ok = with(&from) { connect(probe, $0, addressSize) } == 0 && with(&here) { getsockname(probe, $0, &hereSize) } == 0
+  close(probe)
+  if !ok { continue }
+  let out = Array("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: http://\(text(here)):\(lanPort)/device.xml\r\nSERVER: macOS UPnP/1.1 Spicetube/1\r\nST: \(st)\r\nUSN: uuid:\(id)::\(st)\r\nBOOTID.UPNP.ORG: 1\r\nCONFIGID.UPNP.ORG: 1\r\n\r\n".utf8)
+  _ = with(&from) { sendto(udp, out, out.count, 0, $0, addressSize) }
+}

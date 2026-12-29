@@ -1,0 +1,15 @@
+/* NAME: Moving Lyrics Background */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: The blurred cover colors slowly drift behind the lyrics page, full screen and Full App Display. */
+@keyframes spicetube-drift {
+  0% { transform: rotate(0deg) translate(0, 0); }
+  25% { transform: rotate(90deg) translate(1.5%, -1.5%); }
+  50% { transform: rotate(180deg) translate(-1.5%, 1%); }
+  75% { transform: rotate(270deg) translate(1%, 1.5%); }
+  100% { transform: rotate(360deg) translate(0, 0); }
+}
+/* Only moves a finished picture, about 10 small steps a second. On blurred colors that looks smooth, and it saves redrawing a 5K screen 60 times a second. */
+:is(.fad > canvas.fad-bg, .spb-stage > canvas:first-child, .lyr-page > canvas:first-child) { inset: 50% auto auto 50% !important; width: 122vmax !important; height: 122vmax !important; margin: -61vmax 0 0 -61vmax; animation: spicetube-drift 120s steps(300) infinite; will-change: transform; } /* a square big enough to cover the window at any angle */
+html.spicetube-paused :is(.fad > canvas.fad-bg, .spb-stage > canvas:first-child, .lyr-page > canvas:first-child) { animation-play-state: paused; }
+html.spicetube-lite :is(.fad > canvas.fad-bg, .spb-stage > canvas:first-child, .lyr-page > canvas:first-child) { animation: none; } /* too heavy without a graphics chip */
+@media (prefers-reduced-motion: reduce) { :is(.fad > canvas.fad-bg, .spb-stage > canvas:first-child, .lyr-page > canvas:first-child) { animation: none; } }
