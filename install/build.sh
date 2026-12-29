@@ -1,5 +1,6 @@
 #!/bin/sh
 # Builds site/Spicetube-Mac.zip, which install.sh downloads: Spicetube.app, the extension with all store items inside, and Spicetube Connect
+# Also site/Spicetube-Windows.zip for install.ps1, if Go is installed
 set -e
 cd "$(dirname "$0")/.."
 sh connect/build.sh
@@ -31,3 +32,8 @@ plutil -lint -s "$APP/Info.plist"
 codesign --force --sign "${SIGN_APP:--}" "$T/out/Spicetube.app"
 rm -f site/Spicetube-Mac.zip; ditto -c -k --norsrc "$T/out" site/Spicetube-Mac.zip
 echo "Built site/Spicetube-Mac.zip ($VERSION)"
+if command -v go >/dev/null; then
+  mkdir "$T/win"; cp -R "$T/out/extension" site/SpicetubeConnect.exe install/icon.ico "$T/win/"
+  rm -f site/Spicetube-Windows.zip; (cd "$T/win" && zip -qr -X "$OLDPWD/site/Spicetube-Windows.zip" .)
+  echo "Built site/Spicetube-Windows.zip ($VERSION)"
+fi

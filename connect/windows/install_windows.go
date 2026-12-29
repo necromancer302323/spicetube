@@ -21,19 +21,37 @@ func quiet(program string, args ...string) error {
 	return c.Run()
 }
 
+var silent bool // install.ps1 does the talking
+
 func say(text string) {
+	if silent {
+		return
+	}
 	t, _ := syscall.UTF16PtrFromString(text)
-	c, _ := syscall.UTF16PtrFromString("Spicetube Connect")
-	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x40)
+	c, _ := syscall.UTF16PtrFromString("Spicetube")
+	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x40040) // information, on top of other windows
 }
 
 func openMusic() {
+	if me, _ := os.Executable(); exists(filepath.Join(appDir(), "extension")) {
+		exec.Command(me, "open").Start()
+		return
+	}
 	quiet("cmd", "/c", "start", "", "chrome", "https://music.youtube.com/")
 }
 
 // Opening the downloaded file installs it: it copies itself to a folder of its own, starts from there at every login, and can be removed in Settings > Apps.
 // No administrator rights are needed. Returns true when there is nothing left to do.
 func install() bool {
+	command := ""
+	if len(os.Args) > 1 {
+		command = os.Args[1]
+	}
+	if command == "open" {
+		launch()
+		return true
+	}
+	silent = os.Getenv("SPICETUBE_QUIET") != ""
 	me, _ := os.Executable()
 	dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "Spicetube Connect")
 	target := filepath.Join(dir, "SpicetubeConnect.exe")
@@ -41,11 +59,16 @@ func install() bool {
 		quiet("taskkill", "/F", "/IM", "SpicetubeConnect.exe", "/FI", fmt.Sprintf("PID ne %d", os.Getpid()))
 		time.Sleep(500 * time.Millisecond)
 	}
-	if len(os.Args) > 1 && os.Args[1] == "uninstall" {
+	if command == "uninstall" {
 		stopOthers()
+		time.Sleep(2 * time.Second) // Chrome quits together with Spicetube
+		os.RemoveAll(appDir())
+		for _, link := range shortcuts() {
+			os.Remove(link)
+		}
 		quiet("reg", "delete", run, "/v", "SpicetubeConnect", "/f")
 		quiet("reg", "delete", apps, "/f")
-		say("Spicetube Connect was removed.")
+		say("Spicetube was removed. Your usual Chrome wasn't changed.")
 		c := exec.Command("cmd")
 		c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CmdLine: `cmd /c ping -n 3 127.0.0.1 >nul & rmdir /s /q "` + dir + `"`} // this file can't be deleted while it runs
 		c.Dir = os.TempDir()
@@ -56,6 +79,10 @@ func install() bool {
 		return false
 	}
 	stopOthers()
+	name := "Spicetube Connect"
+	if exists(filepath.Join(appDir(), "extension")) {
+		name = "Spicetube"
+	}
 	err := os.MkdirAll(dir, 0o755)
 	if err == nil {
 		err = copyFile(me, target)
@@ -64,13 +91,14 @@ func install() bool {
 		err = quiet("reg", "add", run, "/v", "SpicetubeConnect", "/t", "REG_SZ", "/d", `"`+target+`"`, "/f")
 	}
 	if err == nil {
-		for k, v := range map[string]string{"DisplayName": "Spicetube Connect", "Publisher": "Spicetube", "DisplayVersion": "1.0", "InstallLocation": dir, "UninstallString": `"` + target + `" uninstall`} {
+		for k, v := range map[string]string{"DisplayName": name, "Publisher": "Spicetube", "DisplayVersion": "1.0", "InstallLocation": dir, "UninstallString": `"` + target + `" uninstall`} {
 			quiet("reg", "add", apps, "/v", k, "/t", "REG_SZ", "/d", v, "/f")
 		}
 		err = exec.Command(target).Start()
 	}
 	if err != nil {
 		say("Couldn't install Spicetube Connect: " + err.Error())
+		os.Exit(1)
 	} else {
 		say("Spicetube Connect is installed and starts by itself from now on.\n\nIf Windows asks about network access, allow it. Then open YouTube Music on your phone, on the same Wi-Fi, tap Cast and choose this computer.")
 	}
@@ -92,4 +120,9 @@ func copyFile(from, to string) error {
 		return err
 	}
 	return out.Close()
+}
+
+// Made by ../../install/install.ps1
+func shortcuts() []string {
+	return []string{filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Spicetube.lnk")}
 }
