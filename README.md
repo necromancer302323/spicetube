@@ -27,6 +27,17 @@ curl -fsSL https://spicetube-website.vercel.app/install.sh | bash
 Spicetube then opens as an app of its own, using the Chrome you have but with separate settings, so your usual Chrome isn't changed. The first time, it asks you to sign in to Google in a plain Chrome window, because Google doesn't allow signing in once Spicetube is loaded this way.
 Run the same command to update. To remove everything, add ` -s uninstall` at the end. Code of your own (`.js`) still needs **Allow User Scripts**, so use the steps below for that.
 
+### Windows, with one command
+
+Open **PowerShell** from the Start menu, paste this and press Enter:
+
+```powershell
+irm https://spicetube-website.vercel.app/install.ps1 | iex
+```
+
+It works like the Mac one: Spicetube opens from the Start menu in a Chrome window of its own, after you sign in to Google once. Run the same command to update. To remove everything, use **Settings > Apps > Spicetube**. If Windows Firewall asks, allow private networks, which Phone Sync needs.
+`.github/workflows/windows.yml` tests installing, starting, updating and removing on Windows. Signing in and casting from a phone aren't covered.
+
 ### In your usual Chrome
 
 1. Download **Spicetube.zip** and unzip it (on Windows: right-click → **Extract All**). Move the **Spicetube** folder somewhere it can stay, because Chrome runs it from there.
@@ -80,7 +91,7 @@ A `.css` file with `/* TYPE: theme */` in its header is a full theme. Color sche
 
 ## The store
 
-`install/build.sh` builds `site/Spicetube-Mac.zip` for the one-command installer. Attach it to each release, and copy `install/install.sh` to the website.
+`install/build.sh` builds `site/Spicetube-Mac.zip` and, with Go installed, `site/Spicetube-Windows.zip` for the one-command installers. Attach both to each release, and copy `install/install.sh` and `install/install.ps1` to the website.
 
 Spicetube's own items are in `store/`, not in the extension. `./spicetube publish` uploads them to the Google Cloud Storage bucket named in `store.json` (run `gcloud auth login` first).
 Anyone can download from it; only the project's owner can change it. **Install** downloads one file into Chrome's storage and checks its SHA-256 against `catalog.json`, and **Remove** deletes it.
