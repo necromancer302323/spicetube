@@ -1,5 +1,5 @@
 // Spicetube Connect. Lets phones on the same Wi-Fi find this Mac under Cast in YouTube Music, which a Chrome extension can't do by itself.
-// It answers "any devices here?" (SSDP), and hands the phone's one-time pairing code to Spicetube (DIAL). Everything after that is in store/phoneSync.js.
+// It answers "any devices here?" (SSDP), and hands the phone's one-time pairing code to Spicetube (DIAL). Everything after that is in extension/custom/phoneSync.js.
 import Foundation
 
 let lanPort: UInt16 = 38520 // phones

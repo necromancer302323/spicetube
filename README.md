@@ -94,7 +94,7 @@ The Spotify link reader uses the public embed page, so a change by Spotify can b
 
 ## Phone Sync
 
-Control YouTube Music on any computer with Spicetube from the YouTube Music app on your iPhone or Android phone. Both show the same song, position, volume and queue. The music plays on the computer. Install it from the Marketplace. It needs version 0.11 or newer of the extension.
+Control YouTube Music on any computer with Spicetube from the YouTube Music app on your iPhone or Android phone. Both show the same song, position, volume and queue. The music plays on the computer. It is part of the extension and on by default.
 
 **Without a code, on the same Wi-Fi:** install Spicetube Connect once: `SpicetubeConnect.pkg` on a Mac, `SpicetubeConnect.exe` on Windows 10 or later (on the website, or build them with `connect/build.sh`). It starts by itself, now and at every login. On the phone: YouTube Music → **Cast** → the name of your computer.
 
@@ -109,7 +109,7 @@ Control YouTube Music on any computer with Spicetube from the YouTube Music app 
 - Spicetube Connect (`connect/main.swift` for Mac, `connect/windows/` for Windows) exists because Chrome extensions can't announce anything on the local network. It only does that, and passes on the pairing code the phone made up.
 - Music that plays on the phone itself isn't synced, and the computer can't control it. Tap Cast to move it to the computer.
 - With several YouTube Music windows open, only the first one is linked.
-- `store/phoneSync.js` acts like a TV, and `connect` in `sw.js` passes its requests on. What was needed to do so comes from [yt-cast-receiver](https://github.com/patrickkfkan/yt-cast-receiver) (MIT License). This isn't an official YouTube API, so a change by YouTube can break it.
+- `extension/custom/phoneSync.js` acts like a TV, and `connect` in `sw.js` passes its requests on. What was needed to do so comes from [yt-cast-receiver](https://github.com/patrickkfkan/yt-cast-receiver) (MIT License). This isn't an official YouTube API, so a change by YouTube can break it.
 
 ## Limits
 

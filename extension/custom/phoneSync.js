@@ -51,8 +51,10 @@ SOFTWARE.
     checks.add(check); check();
   });
   const EVENTS = ["play", "playing", "pause", "seeked", "volumechange", "ratechange", "loadeddata", "durationchange", "ended", "timeupdate"];
-  let reportTimer = 0;
+  let reportTimer = 0, player = null;
+  const onState = () => { if (!off) { for (const c of [...checks]) c(); report(); } };
   function onMedia(e) {
+    if (Player.origin && Player.origin !== player) { player = Player.origin; player.addEventListener("onStateChange", onState); } // comes right when its state changes. Timers can be a second late in a hidden window.
     for (const c of [...checks]) c();
     if (e.type === "timeupdate") return;
     clearTimeout(reportTimer);
@@ -118,7 +120,7 @@ SOFTWARE.
     const me = await identity(), secret = { screenIdSecret: me.secret, enforce_screen_id_secret_validation: true };
     const token = JSON.parse((await call("pairing/get_lounge_token_batch", {}, { screen_ids: me.screen })).text).screens?.[0]?.loungeToken;
     if (!token) { LocalStorage.remove(KEY); throw Error("YouTube no longer knows this computer"); }
-    const l = link = { me, token, secret, aid: -1, rid: 41000 + Math.floor(Math.random() * 9000), ofs: 0, tail: Promise.resolve(), code: null };
+    const l = link = { me, token, secret, aid: -1, rid: 41000 + Math.floor(Math.random() * 9000), ofs: 0, outbox: [], sending: null, code: null };
     l.base = { device: "LOUNGE_SCREEN", id: me.device, obfuscatedGaiaId: "", name: NAME, app: "ytcr", theme: "m", capabilities: "dsp,mic,dpa,ntb", cst: "m", mdxVersion: 2, loungeIdToken: token, VER: 8, v: 2, t: 1, ...secret };
     const info = JSON.stringify({ brand: "Spicetube", model: "Computer", year: 0, os: "Windows", osVersion: "10.0", chipset: "", clientName: "TVHTML5", dialAdditionalDataSupportLevel: "unsupported", mdxDialServerType: "MDX_DIAL_SERVER_TYPE_UNKNOWN" });
     const hello = await call("bc/bind", { ...l.base, deviceInfo: info, RID: l.rid++, CVER: 1 }, { count: 0 });
@@ -134,17 +136,24 @@ SOFTWARE.
       if (!receive(l, r.text) && Date.now() - from < 500) await rest(1000);
     }
   }
+  // One request at a time, in order. What comes up meanwhile goes together in the next one.
   function send(...messages) {
     const l = link;
     if (!l) return Promise.resolve();
-    return l.tail = l.tail.then(async () => {
-      if (l !== link || !l.sid) return;
+    l.outbox.push(...messages);
+    return l.sending ??= flush(l).finally(() => { l.sending = null; });
+  }
+  async function flush(l) {
+    while (l === link && l.sid && l.outbox.length) {
+      const list = l.outbox.splice(0), messages = list.filter(([name], i) => !list.slice(i + 1).some(([later]) => later === name)); // only the newest of each kind
       const body = { count: messages.length, ofs: l.ofs };
       messages.forEach(([name, data], i) => { body[`req${i}__sc`] = name; for (const [k, v] of Object.entries(data)) if (v !== undefined && v !== null) body[`req${i}_${k}`] = v; });
       l.ofs += messages.length;
-      const r = await call("bc/bind", { ...l.base, SID: l.sid, gsessionid: l.gsession, RID: l.rid++, AID: l.aid }, body);
-      if (r.status !== 200) throw Error(`YouTube answered ${r.status}`);
-    }).catch((e) => console.warn("[Phone Sync]", messages[0][0], e.message));
+      try {
+        const r = await call("bc/bind", { ...l.base, SID: l.sid, gsessionid: l.gsession, RID: l.rid++, AID: l.aid }, body);
+        if (r.status !== 200) throw Error(`YouTube answered ${r.status}`);
+      } catch (e) { console.warn("[Phone Sync]", messages[0][0], e.message); }
+    }
   }
   // ---- Phones on the same Wi-Fi, by way of Spicetube Connect. It passes on the code that the phone made up, so nobody has to type one.
   let nearby = null;
@@ -200,6 +209,7 @@ SOFTWARE.
     if (!phones.size) return;
     if (s.id !== was?.id) cpn = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     const expected = was && was.position + (was.state === PLAYING ? (s.at - was.at) / 1000 * was.rate : 0);
+    if (!all && s.id === was?.id && s.state !== was.state) send(["onStateChange", playerData(s)]); // by itself, because YouTube takes much longer over nowPlaying
     if (all || s.id !== was?.id || s.state !== was.state) messages.push(nowPlaying(s), NAV, ["onStateChange", playerData(s)]);
     else if (s.duration !== was.duration || Math.abs(expected - s.position) > 1.5) messages.push(["onStateChange", playerData(s)]);
     if ((all || s.volume !== was?.volume) && Date.now() - volumeAt > 1000) messages.push(volumeOf(s)); // not while the phone's slider moves
@@ -210,7 +220,7 @@ SOFTWARE.
     const mine = loading = ++asked, id = list.current;
     cpn = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     const s = { id, state: LOADING, position, duration: 0 };
-    send(nowPlaying(s), ["onStateChange", playerData(s)]);
+    send(["onStateChange", playerData(s)]);
     const ok = await load(id, position).catch((e) => { console.error("[Phone Sync]", e); return false; });
     if (mine !== loading) return; // the phone has already picked another song
     loading = 0; adShown = false;
@@ -222,7 +232,19 @@ SOFTWARE.
     if (!(await until(() => Player.origin && document.querySelector("ytmusic-app")?.handleNavigationEndpoint, 20e3))) return false; // the page has only just opened
     const before = realId();
     if (before && known(before) === id) { Player.seek(position * 1000); Player.play(); return until(() => Player.isPlaying(), 5000); }
-    Player.playUri(`ytmusic:track:${id}`);
+    // Moving on in the queue is quicker than opening the song, which builds a new queue and loses its place in it
+    const mine = asked, inQueue = before && Queue.items[Queue.index]?.id === before;
+    for (let n = inQueue ? Queue.nextTracks.findIndex((t) => t && known(t.id) === id) : 0; n > 0; n--) Queue.remove(Queue.index + 1); // further down in the queue
+    if (inQueue && known(Queue.nextTracks[0]?.id) !== id) {
+      mirrored = [];
+      await removeFromQueue(Queue.nextTracks.filter(Boolean).map((t) => t.uri));
+      await addToQueue([id], { next: true }).catch(() => {});
+      if (mine !== asked) return false; // the phone has already picked another song
+      const added = Queue.nextTracks[0]?.id;
+      if (added && added !== id && Queue.nextTracks.length === 1) alias.set(added, id);
+    }
+    if (inQueue && known(Queue.nextTracks[0]?.id) === id) Player.next();
+    else Player.playUri(`ytmusic:track:${id}`);
     if (!(await until(() => { const now = realId(); return now && (now === id || now !== before) && (Player.origin.getPlayerState() === PLAYING || inAd()); }, 20e3))) return false;
     const now = realId();
     if (now !== id && !inAd()) alias.set(now, id);
@@ -345,11 +367,11 @@ SOFTWARE.
   const stop = new AbortController(), slow = setTimeout(() => setMode("busy"), 1500);
   navigator.locks.request("spicetube-phone-sync", { signal: stop.signal }, () => { clearTimeout(slow); setMode("starting"); meet(); return run(); }).catch(() => {});
   addEventListener("spicetube:disable", function disable(e) {
-    if (e.detail !== "bundled/phoneSync.js") return;
+    if (e.detail !== "custom/phoneSync.js") return;
     e.preventDefault(); removeEventListener("spicetube:disable", disable);
     send(["loungeScreenDisconnected", {}]);
     off = true; stop.abort(); wake(); clearTimeout(slow); clearTimeout(reportTimer); clearTimeout(mirrorTimer); btn.deregister();
     for (const t of EVENTS) document.removeEventListener(t, onMedia, true);
-    document.removeEventListener("visibilitychange", warmUp);
+    document.removeEventListener("visibilitychange", warmUp); player?.removeEventListener("onStateChange", onState);
   });
 })();

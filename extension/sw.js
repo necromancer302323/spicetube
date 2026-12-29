@@ -62,7 +62,8 @@ async function items(state) {
   }));
   const added = state.added.map((a) => ({ id: `app:${a.file}`, file: a.file, code: a.code, source: "app", url: a.url, meta: a.meta }));
   const listed = new Map(state.catalog.items.map((c) => [c.id, c]));
-  const store = [...new Set([...listed.keys(), ...Object.keys(state.files)])].sort().map((id) => {
+  const builtIn = new Set(index.map((path) => path.split("/").pop())); // Phone Sync was in the store for a while. Two copies would get in each other's way.
+  const store = [...new Set([...listed.keys(), ...Object.keys(state.files)])].filter((id) => !builtIn.has(id.split("/").pop())).sort().map((id) => {
     const code = state.files[id]?.code, file = id.split("/").pop();
     if (code !== undefined) return { id, file, code, source: "store" };
     const { name, description, author, type, schemes, full } = listed.get(id);

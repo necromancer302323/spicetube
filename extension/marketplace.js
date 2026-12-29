@@ -6,7 +6,7 @@
   const { h, icon } = S;
   let tab = "browse", comm = null, kind = "", query = "", data = null, root = null, dirty = false;
   // Shown first in Browse and Installed; everything else keeps its order.
-  const TOP = ["audioQuality.js", "equalizer.js", "fullAppDisplay.js", "glass.js", "miniPlayer.js", "movingBackground.css", "neverPause.js", "palettes.ini", "popupLyrics.js", "quickSearch.js", "rotatingCover.css", "sleepTimer.js", "slimScrollbar.css", "spotifyImport.js", "volumePercentage.js"].map((f) => `bundled/${f}`);
+  const TOP = ["audioQuality.js", "equalizer.js", "fullAppDisplay.js", "glass.js", "miniPlayer.js", "neverPause.js", "palettes.ini", "popupLyrics.js", "quickSearch.js", "rotatingCover.css", "sleepTimer.js", "slimScrollbar.css", "spotifyImport.js", "volumePercentage.js"].map((f) => `bundled/${f}`);
   const rank = (i) => (TOP.indexOf(i.id) + 1) || TOP.length + 1;
   const CSS = `
   .sm{max-width:1200px;margin:0 auto;padding:32px 40px 60px}
