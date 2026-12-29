@@ -38,7 +38,7 @@ jobs:
           '== cookie file layout'; Stop-Process -Name SpicetubeConnect -Force; Start-Sleep 4
           $raw = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$env:LOCALAPPDATA\Spicetube\Profile\Default\Network\Cookies"))
           # signedIn() in launch_windows.go looks for SID in the same way. There is no signed-in account here, so this checks two other cookies.
-          foreach ($name in '_gcl_au', 'VISITOR_INFO1_LIVE') { $found = $raw -match "\.youtube\.com(https://youtube\.com)?${name}v[12]0"; "${name}: $found"; if (-not $found) { throw 'Chrome stores cookies differently now' } }
+          foreach ($name in '_gcl_au', 'VISITOR_INFO1_LIVE') { $found = $raw -match "\.youtube\.com(https://youtube\.com)?${name}v[0-9]{2}"; "${name}: $found"; if (-not $found) { throw 'Chrome stores cookies differently now' } }
           '== remove, as Settings > Apps does'
           $u = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SpicetubeConnect; "$($u.DisplayName): $($u.UninstallString)"
           $env:SPICETUBE_QUIET = 1; Start-Process "$env:LOCALAPPDATA\Spicetube Connect\SpicetubeConnect.exe" uninstall -Wait; Start-Sleep 5
