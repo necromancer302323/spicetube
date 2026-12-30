@@ -25,7 +25,7 @@ curl -fsSL https://spicetube-website.vercel.app/install.sh | bash
 ```
 
 It downloads Spicetube, sets up the Phone Sync helper and opens the two places you need. Then you turn on **Developer mode** and drag the folder it shows onto the Extensions page. A browser only accepts an extension from outside its store from the person using it, so a script can't do those two on a Mac. YouTube Music then opens in your own browser, where you're already signed in.
-It works with Chrome, Edge, Brave, Vivaldi and Opera. To choose, add for example ` -s edge` to the end (the website does that for you). Run the same command to update: nothing to click then. Keep Developer mode on. To remove it, add ` -s uninstall`, then press **Remove** on the Extensions page.
+It works with Chrome, Edge, Brave, Vivaldi and Opera. To choose, add for example ` -s edge` to the end (the website does that for you). Run the same command to update: it only swaps in the newest files, with nothing to click. ` -s update` does this for whichever browser you installed it in. Keep Developer mode on. To remove it, add ` -s uninstall`, then press **Remove** on the Extensions page.
 
 ### Firefox
 
@@ -43,7 +43,7 @@ This is your own Firefox, so you stay signed in. The script holds the same code 
 curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s safari
 ```
 
-This sets up the Phone Sync helper, puts the script into the Userscripts app, and opens each place where you have to click. Safari only accepts extensions and permissions from the person using it. Run it again to update; if macOS asks, let Terminal access data from other apps. By hand:
+This sets up the Phone Sync helper, puts the script into the Userscripts app, and opens each place where you have to click. Safari only accepts extensions and permissions from the person using it. If macOS asks, let Terminal access data from other apps. To update, run it again, then click `</>` on YouTube Music once and reload the page. By hand:
 
 1. Get [Userscripts](https://apps.apple.com/app/userscripts/id1463298887), a free app, from the App Store and open it once. Then tick it in Safari → Settings → Extensions.
 2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js), click the `</>` icon next to the address bar, and click the message to install.
