@@ -28,13 +28,16 @@ jobs:
           $folder = "$env:LOCALAPPDATA\Spicetube\extension"; $path = '"path":"' + $folder.Replace('\', '\\') + '"'
           $data = if ($env:SPICETUBE_BROWSER -eq 'edge') { "$env:LOCALAPPDATA\Microsoft\Edge\User Data" } else { "$env:LOCALAPPDATA\Google\Chrome\User Data" }
           function Added { [bool](Get-ChildItem $data -Depth 1 -File -Filter '*Preferences' | Select-String -SimpleMatch $path) }
-          '== Firefox'; $was = $env:SPICETUBE_BROWSER; $env:SPICETUBE_BROWSER = 'firefox'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'Violentmonkey' -or "$said" -notmatch 'Done\.') { throw 'Firefox steps missing' }; if (Test-Path $folder) { throw 'Firefox needs no folder' }
+          '== Firefox'; $was = $env:SPICETUBE_BROWSER; $env:SPICETUBE_BROWSER = 'firefox'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'Violentmonkey' -or "$said" -notmatch 'Done\.') { throw 'Firefox steps missing' }; if (-not (Test-Path $folder)) { throw 'Firefox should bring the shared folder' }
           $env:SPICETUBE_BROWSER = $was
           '== install'; Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1 | Tee-Object -Variable said
-          if ($env:SPICETUBE_BROWSER -eq 'edge') { if ("$said" -notmatch 'Drag the folder') { throw 'Did not show the steps' }; return } # those are for a person
+          if ($env:SPICETUBE_BROWSER -eq 'edge') { if ("$said" -notmatch 'nothing to download') { throw 'Downloaded again for a second browser' }; if ("$said" -notmatch 'Drag the folder') { throw 'Did not show the steps' }; return } # those are for a person
+          if ("$said" -notmatch 'nothing to download') { throw 'Downloaded again for a second browser' }
           if (-not (Added)) { throw 'The browser does not have Spicetube' }
           "helper: $(@(Get-Process SpicetubeConnect).Count) (expected 1)"; if (-not (Get-Process SpicetubeConnect)) { throw 'No helper' }
-          '== update'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'is updated') { throw 'Did not see that it is there' }
+          '== again'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'up to date') { throw 'Did not see that it is there' }
+          '== update'; $m = "$folder\manifest.json"; $now = (Get-Content -Raw $m | ConvertFrom-Json).version; (Get-Content -Raw $m).Replace("`"version`": `"$now`"", '"version": "0.0.1"') | Set-Content $m
+          $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'is updated' -or (Get-Content -Raw $m | ConvertFrom-Json).version -ne $now) { throw 'The old version is still there' }
           '== remove, as Settings > Apps does'
           $env:SPICETUBE_QUIET = 1; Start-Process "$env:LOCALAPPDATA\Spicetube Connect\SpicetubeConnect.exe" uninstall -Wait; Start-Sleep 5
           foreach ($p in "$env:LOCALAPPDATA\Spicetube", "$env:LOCALAPPDATA\Spicetube Connect") { "$p left: $(Test-Path $p)"; if (Test-Path $p) { throw 'Not removed' } }
