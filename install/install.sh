@@ -51,7 +51,7 @@ P
     osascript -e "tell application \"$N\"" -e activate -e "if (count windows) = 0 then make new window" -e 'tell window 1 to make new tab with properties {URL:"chrome://extensions/"}' -e 'end tell' >/dev/null 2>&1 || echo "Open $N and type this in its address bar: chrome://extensions"
     sleep 1; open -R "$H/extension"
     echo; echo "Two steps left, in $N:"
-    echo "  1. Turn on Developer mode, in the top right corner of the Extensions page."
+    echo "  1. Turn on Developer mode, $([ "$B" = edge ] && echo "in the menu on the left" || echo "in the top right corner") of the Extensions page."
     echo "  2. Drag the folder called \"extension\" from the Finder window onto that page."
     echo; echo "Waiting for Spicetube to be added… (Ctrl+C to stop)"
     for K in $(seq 600); do if added; then break; fi; sleep 1; done

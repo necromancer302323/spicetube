@@ -45,15 +45,17 @@
     $added = { [bool](Get-ChildItem $data -Depth 1 -File -Filter '*Preferences' -ErrorAction SilentlyContinue | Where-Object { Select-String -LiteralPath $_.FullName -SimpleMatch $path -Quiet -ErrorAction SilentlyContinue }) }
     if (& $added) { Write-Host 'Spicetube is updated. Opening YouTube Music...' }
     else {
-      Write-Host "`nNow it turns on Developer mode in $name and adds the Spicetube folder, as you would by hand. Please don't touch the mouse or keyboard for a few seconds."
-      Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
-      $root = [Windows.Automation.AutomationElement]::RootElement
-      $get = { param($in, $property, $value, $seconds = 10)
-        for ($i = 0; $i -lt $seconds * 4; $i++) {
-          $e = $in.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::$property), $value)); if ($e) { return $e }; Start-Sleep -Milliseconds 250 }
-        throw "$value not found" }
       $extensions = if ($browser -eq 'edge') { 'edge://extensions' } else { 'chrome://extensions' }
       try {
+        if ($browser -eq 'edge') { throw 'its switch is in a menu that a script can not find for sure' }
+        Write-Host "`nNow it turns on Developer mode in $name and adds the Spicetube folder, as you would by hand. Please don't touch the mouse or keyboard for a few seconds."
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+        $win = Add-Type -PassThru -Namespace Spicetube -Name Win -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr window, int message, IntPtr w, string l);'
+        $root = [Windows.Automation.AutomationElement]::RootElement
+        $get = { param($in, $property, $value, $seconds = 10)
+          for ($i = 0; $i -lt $seconds * 4; $i++) {
+            $e = $in.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::$property), $value)); if ($e) { return $e }; Start-Sleep -Milliseconds 250 }
+          throw "$value not found" }
         Start-Process $exe '--no-first-run --new-window about:blank'
         $process = [IO.Path]::GetFileNameWithoutExtension($exe)
         $front = { try { [Windows.Automation.AutomationElement]::FocusedElement.Current.ProcessId } catch { 0 } }
@@ -63,23 +65,20 @@
         [Windows.Forms.SendKeys]::SendWait('^l'); [Windows.Forms.SendKeys]::SendWait("$extensions{ENTER}"); Start-Sleep 2
         $id = & $front
         $window = $root.FindAll('Children', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $id)) | Select-Object -First 1
-        $switch = & $get $window AutomationIdProperty $(if ($browser -eq 'edge') { 'developer-mode' } else { 'devMode' }) 15
+        $switch = & $get $window AutomationIdProperty devMode 15
         $toggle = $switch.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
         if ($toggle.Current.ToggleState -ne 'On') { $toggle.Toggle(); Start-Sleep 1 }
-        (& $get $window AutomationIdProperty $(if ($browser -eq 'edge') { 'load-unpacked' } else { 'loadUnpacked' })).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        (& $get $window AutomationIdProperty loadUnpacked).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
         $dialog = & $get $window ClassNameProperty '#32770'
-        (& $get $dialog AutomationIdProperty '1152').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($folder)
-        (& $get $dialog AutomationIdProperty '1').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        $null = $win::SendMessage((& $get $dialog AutomationIdProperty '1152').Current.NativeWindowHandle, 0xC, 0, $folder) # WM_SETTEXT
+        $null = $win::SendMessage((& $get $dialog AutomationIdProperty '1').Current.NativeWindowHandle, 0xF5, 0, $null) # BM_CLICK
         for ($i = 0; $i -lt 30 -and -not (& $added); $i++) { Start-Sleep 1 }
         if (-not (& $added)) { throw 'no answer' }
       } catch {
-        if ($env:SPICETUBE_TEST) {
-          if ($window) { foreach ($e in $window.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) { $c = $e.Current; if ($c.AutomationId -or $c.Name) { Write-Host "$($c.ControlType.ProgrammaticName) | $($c.AutomationId) | $($c.Name) | $($c.ClassName)" } } }
-          throw
-        }
+        if ($env:SPICETUBE_TEST) { Write-Host "Not automatic: $($_.Exception.Message)" }
         explorer.exe "/select,$folder"
-        Write-Host "`nThat didn't work here, so two steps are left:`n  1. In $name, open $extensions and turn on Developer mode.`n  2. Drag the folder called `"extension`" from the window that just opened onto that page.`n`nWaiting for Spicetube to be added... (Ctrl+C to stop)"
-        for ($i = 0; $i -lt 600 -and -not (& $added); $i++) { Start-Sleep 1 }
+        Write-Host "`nTwo steps left:`n  1. In $name, type $extensions in the address bar and turn on Developer mode, $(if ($browser -eq 'edge') { 'in the menu on the left' } else { 'in the top right corner' }).`n  2. Drag the folder called `"extension`" from the window that just opened onto that page.`n`nWaiting for Spicetube to be added... (Ctrl+C to stop)"
+        for ($i = 0; $i -lt $(if ($env:SPICETUBE_TEST) { 5 } else { 600 }) -and -not (& $added); $i++) { Start-Sleep 1 }
         if (-not (& $added)) { throw 'Run the same command again to go on.' }
       }
       Write-Host 'Spicetube is added. Opening YouTube Music...'

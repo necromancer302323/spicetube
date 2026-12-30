@@ -43,8 +43,8 @@ Open **PowerShell** from the Start menu, paste this and press Enter:
 irm https://spicetube-website.vercel.app/install.ps1 | iex
 ```
 
-It does the same, and also turns on Developer mode and adds the folder for you while you watch. If that doesn't work on your computer, it shows the two steps. Run the same command to update. To remove it, use **Settings > Apps > Spicetube**, then **Remove** on the Extensions page. If Windows Firewall asks, allow private networks, which Phone Sync needs.
-`.github/workflows/windows.yml` tests this in Chrome and Edge. Casting from a phone isn't covered.
+It does the same, and in Chrome it also turns on Developer mode and adds the folder for you while you watch. In Edge, or if that doesn't work on your computer, it shows the two steps. Run the same command to update. To remove it, use **Settings > Apps > Spicetube**, then **Remove** on the Extensions page. If Windows Firewall asks, allow private networks, which Phone Sync needs.
+`.github/workflows/windows.yml` tests this in Chrome. Casting from a phone isn't covered.
 
 ### By hand
 

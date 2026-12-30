@@ -29,6 +29,7 @@ jobs:
           $data = if ($env:SPICETUBE_BROWSER -eq 'edge') { "$env:LOCALAPPDATA\Microsoft\Edge\User Data" } else { "$env:LOCALAPPDATA\Google\Chrome\User Data" }
           function Added { [bool](Get-ChildItem $data -Depth 1 -File -Filter '*Preferences' | Select-String -SimpleMatch $path) }
           '== install'; Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1 | Tee-Object -Variable said
+          if ($env:SPICETUBE_BROWSER -eq 'edge') { if ("$said" -notmatch 'Drag the folder') { throw 'Did not show the steps' }; return } # those are for a person
           if (-not (Added)) { throw 'The browser does not have Spicetube' }
           "helper: $(@(Get-Process SpicetubeConnect).Count) (expected 1)"; if (-not (Get-Process SpicetubeConnect)) { throw 'No helper' }
           '== update'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'is updated') { throw 'Did not see that it is there' }
