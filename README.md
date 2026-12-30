@@ -35,6 +35,14 @@ It works with Chrome, Edge, Brave, Vivaldi and Opera. To choose, add for example
 
 This is your own Firefox, so you stay signed in. The script holds the same code as the extension: `node install/userscript.mjs` builds `site/spicetube.user.js`, which is copied to the website. Raise the version in `manifest.json` for every change, or Violentmonkey won't update it. `install/firefox.test.mjs` tests it.
 
+### Safari on a Mac
+
+1. Get [Userscripts](https://apps.apple.com/app/userscripts/id1463298887), a free app, from the App Store and open it once. Then tick it in Safari → Settings → Extensions.
+2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js), click the `</>` icon next to the address bar, and click the message to install.
+3. Open YouTube Music, click `</>` again, choose **Always Allow on This Website** and reload.
+
+No flame button? In Settings → Extensions → Userscripts → **Edit Websites**, set `music.youtube.com` to **Allow**. It's the same script as for Firefox.
+
 ### Windows, with one command
 
 Open **PowerShell** from the Start menu, paste this and press Enter:
