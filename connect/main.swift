@@ -104,15 +104,16 @@ func serve(_ port: UInt16, onlyThisMac: Bool, _ answer: @escaping (Request, Stri
   }.start()
 }
 
-// For Spicetube. Websites can also send requests to this address, but they can't pretend to be an extension.
+// Browsers always say which website a request comes from
+func fromWebsite(_ r: Request) -> Bool { ["http", "file:", "null"].contains(where: (r.headers["origin"] ?? "").hasPrefix) }
+// For Spicetube. Violentmonkey in Firefox sends no origin, so the userscript adds X-Spicetube, which a website can't send without asking first.
 serve(pagePort, onlyThisMac: true) { r, _ in
-  guard r.method == "POST", ["/poll", "/hello"].contains(r.path), r.headers["origin"]?.hasPrefix("chrome-extension://") == true, r.headers["host"] == "127.0.0.1:\(pagePort)" else { return Response(status: "403 Forbidden") }
+  guard r.method == "POST", ["/poll", "/hello"].contains(r.path), r.headers["origin"]?.hasPrefix("chrome-extension://") == true || (!fromWebsite(r) && r.headers["x-spicetube"] == "1"), r.headers["host"] == "127.0.0.1:\(pagePort)" else { return Response(status: "403 Forbidden") }
   return Response(type: "application/json", body: poll(hold: r.path == "/poll")) // hello: is it installed?
 }
 // For phones
 serve(lanPort, onlyThisMac: false) { r, ip in
-  let origin = r.headers["origin"] ?? ""
-  if ["http", "file:", "null"].contains(where: origin.hasPrefix) { return Response(status: "403 Forbidden") } // a website, not an app
+  if fromWebsite(r) { return Response(status: "403 Forbidden") }
   let base = "http://\(ip):\(lanPort)"
   switch (r.method, r.path) {
   case ("GET", "/device.xml"):

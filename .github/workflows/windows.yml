@@ -59,3 +59,18 @@ jobs:
           Invoke-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Spicetube.lnk"
           node install/test.mjs 9333 1; if ($LASTEXITCODE) { throw 'Test failed' }
           $n = @(Get-CimInstance Win32_Process -Filter "name='msedge.exe'" | Where-Object { $_.CommandLine -like '*Spicetube\Profile-edge*' }).Count; "Edge processes: $n"; if (-not $n) { throw 'Not running in Edge' }
+      - name: Firefox with Violentmonkey
+        shell: bash
+        run: |
+          node install/userscript.mjs
+          npm i --no-save --no-package-lock selenium-webdriver
+          curl -fsSL -o violentmonkey.xpi https://addons.mozilla.org/firefox/downloads/latest/violentmonkey/latest.xpi
+          node install/firefox.test.mjs violentmonkey.xpi "C:\Program Files\Mozilla Firefox\firefox.exe"
+      - name: The phone helper answers Spicetube, not websites
+        shell: bash
+        env: { SPICETUBE_QUIET: 1 }
+        run: |
+          out/SpicetubeConnect.exe & sleep 8
+          ask() { curl -s -o /dev/null -w '%{http_code}' -m 10 -X POST -d '' "$@" http://127.0.0.1:38521/hello || true; }
+          a=$(ask -H 'X-Spicetube: 1'); b=$(ask -H 'Origin: chrome-extension://abc'); c=$(ask -H 'Origin: https://example.com'); d=$(ask -H 'Origin: https://example.com' -H 'X-Spicetube: 1'); e=$(ask)
+          echo "Firefox $a, Chrome $b, website $c, website with the header $d, unknown $e"; [ "$a $b $c $d $e" = "200 200 403 403 403" ]

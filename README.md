@@ -27,6 +27,14 @@ curl -fsSL https://spicetube-website.vercel.app/install.sh | bash
 Spicetube then opens in a browser tab: Chrome, Edge, Brave, Vivaldi or Opera. To choose, add for example `-s edge` to the end of the command (the website does that for you). It uses the browser you have but with separate settings, so your usual one isn't changed. The first time, it opens a tab to sign in to Google, because Google doesn't allow signing in once Spicetube is loaded this way.
 Run the same command to update. To remove everything, add ` -s uninstall` at the end. Code of your own (`.js`) still needs **Allow User Scripts**, so use the steps below for that.
 
+### Firefox
+
+1. Add [Violentmonkey](https://addons.mozilla.org/firefox/addon/violentmonkey/), a free add-on that runs scripts on websites.
+2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js) and press **Install**.
+3. Reload YouTube Music.
+
+This is your own Firefox, so you stay signed in. The script holds the same code as the extension: `node install/userscript.mjs` builds `site/spicetube.user.js`, which is copied to the website. Raise the version in `manifest.json` for every change, or Violentmonkey won't update it. `install/firefox.test.mjs` tests it.
+
 ### Windows, with one command
 
 Open **PowerShell** from the Start menu, paste this and press Enter:

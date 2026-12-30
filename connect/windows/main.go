@@ -66,9 +66,15 @@ func poll(hold bool) []byte {
 	return out
 }
 
+// Browsers always say which website a request comes from
+func fromWebsite(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	return strings.HasPrefix(origin, "http") || strings.HasPrefix(origin, "file:") || origin == "null"
+}
+
+// For Spicetube. Violentmonkey in Firefox sends no origin, so the userscript adds X-Spicetube, which a website can't send without asking first.
 func page(w http.ResponseWriter, r *http.Request) {
-	// Websites can also send requests to this address, but they can't pretend to be an extension
-	if r.Method != "POST" || (r.URL.Path != "/poll" && r.URL.Path != "/hello") || !strings.HasPrefix(r.Header.Get("Origin"), "chrome-extension://") || r.Host != fmt.Sprintf("127.0.0.1:%d", pagePort) {
+	if r.Method != "POST" || (r.URL.Path != "/poll" && r.URL.Path != "/hello") || !(strings.HasPrefix(r.Header.Get("Origin"), "chrome-extension://") || (!fromWebsite(r) && r.Header.Get("X-Spicetube") == "1")) || r.Host != fmt.Sprintf("127.0.0.1:%d", pagePort) {
 		http.Error(w, "Not allowed", 403)
 		return
 	}
@@ -79,8 +85,7 @@ func page(w http.ResponseWriter, r *http.Request) {
 var goodCode = regexp.MustCompile(`^[A-Za-z0-9_-]{1,100}$`)
 
 func phone(w http.ResponseWriter, r *http.Request) {
-	origin := r.Header.Get("Origin")
-	if strings.HasPrefix(origin, "http") || strings.HasPrefix(origin, "file:") || origin == "null" { // a website, not an app
+	if fromWebsite(r) {
 		http.Error(w, "Not allowed", 403)
 		return
 	}
