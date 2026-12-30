@@ -23,6 +23,7 @@ var codes: [String] = [], waiting = 0, seen = Date.distantPast, opened = Date.di
 
 func received(_ code: String) {
   lock.lock(); defer { lock.unlock() }
+  if waiting == 0, seen.timeIntervalSinceNow < -3, let word = UserDefaults.standard.string(forKey: "safari") { return Thread { tellSafari(code, word) }.start() }
   codes = codes.suffix(4) + [code]
   lock.broadcast()
   if waiting > 0 || seen.timeIntervalSinceNow > -3 || opened.timeIntervalSinceNow > -30 || ProcessInfo.processInfo.environment["SPICETUBE_NO_OPEN"] != nil { return }
@@ -44,6 +45,49 @@ func poll(hold: Bool) -> String {
   return String(decoding: data, as: UTF8.self)
 }
 
+// ---- Safari. Its scripts can't reach this program, so the code goes through YouTube's cast service: this joins Spicetube's player for a moment, with the code as its name.
+// It finds the player with a secret word that both keep. Phone Sync in Safari gets the word once from the page /safari below, and registers its player under it.
+func youtube(_ path: String, _ query: [String: String], _ form: [String: String]) -> String? {
+  func encode(_ d: [String: String]) -> String { d.map { "\($0)=\($1.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)" }.joined(separator: "&") }
+  var r = URLRequest(url: URL(string: "https://www.youtube.com/api/lounge/\(path)?\(encode(query))")!, timeoutInterval: 10), out: String?
+  r.httpMethod = "POST"; r.httpBody = Data(encode(form).utf8); r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+  let done = DispatchSemaphore(value: 0)
+  URLSession.shared.dataTask(with: r) { data, answer, _ in
+    if (answer as? HTTPURLResponse)?.statusCode == 200, let data { out = String(decoding: data, as: UTF8.self) }
+    done.signal()
+  }.resume()
+  done.wait()
+  return out
+}
+func tellSafari(_ code: String, _ word: String) {
+  for i in 0..<12 {
+    if let found = youtube("pairing/get_screen", [:], ["pairing_code": word]), let screen = (try? JSONSerialization.jsonObject(with: Data(found.utf8)) as? [String: Any])?["screen"] as? [String: Any], let token = screen["loungeToken"] as? String {
+      let me = ["device": "REMOTE_CONTROL", "id": UUID().uuidString.lowercased(), "name": "spicetube-code:\(code)", "app": "ytm-ios", "theme": "m", "mdxVersion": "3", "loungeIdToken": token, "VER": "8", "v": "2", "t": "1"]
+      if let hello = youtube("bc/bind", me.merging(["RID": "1", "CVER": "1"]) { $1 }, ["count": "0"]) {
+        func part(_ letter: String) -> String { hello.components(separatedBy: "[\"\(letter)\",\"").dropFirst().first?.components(separatedBy: "\"").first ?? "" }
+        _ = youtube("bc/bind", me.merging(["RID": "2", "SID": part("c"), "gsessionid": part("S"), "TYPE": "terminate"]) { $1 }, ["count": "0"])
+        if hello.contains("LOUNGE_SCREEN") { return log("Told Safari") } // the player is there
+      }
+    }
+    if i == 0, ProcessInfo.processInfo.environment["SPICETUBE_NO_OPEN"] == nil {
+      log("Opening YouTube Music in Safari")
+      let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/open"); p.arguments = ["-a", "Safari", "https://music.youtube.com/"]; try? p.run()
+    }
+    sleep(3)
+  }
+  log("Safari didn't answer")
+}
+/// Phone Sync opens this page in a small window. The browser only delivers the word if YouTube Music opened it.
+func safariPage() -> Response {
+  let word = UserDefaults.standard.string(forKey: "safari") ?? UUID().uuidString.lowercased()
+  UserDefaults.standard.set(word, forKey: "safari")
+  let message = String(decoding: try! JSONSerialization.data(withJSONObject: ["spicetubeConnect": word, "name": name]), as: UTF8.self).replacingOccurrences(of: "<", with: "\\u003c")
+  return Response(type: "text/html", headers: "X-Frame-Options: DENY\r\nCache-Control: no-store\r\n", body: """
+  <!doctype html><title>Spicetube Connect</title><body style="font:16px system-ui;padding:24px;color-scheme:light dark"><p id="p">Spicetube Connect is running. To use it, press Connect this Mac under Phone Sync in YouTube Music.</p>
+  <script>if (opener) { opener.postMessage(\(message), "https://music.youtube.com"); p.textContent = "You can close this window."; setTimeout(close, 300); }</script>
+  """)
+}
+
 // ---- A very small web server
 struct Request { var method = "", path = "", headers: [String: String] = [:], body = "" }
 struct Response { var status = "200 OK", type = "application/xml", headers = "", body = "" }
@@ -63,6 +107,7 @@ func read(_ fd: Int32) -> Request? {
     let n = recv(fd, &buffer, buffer.count, 0)
     if n <= 0 || data.count > 16384 || Date() > end { return nil }
     data.append(contentsOf: buffer[0..<n])
+    if data.first == 0x16 { return nil } // Safari trying https first
     if head == nil, let found = data.range(of: Data("\r\n\r\n".utf8)) {
       head = found
       let lines = String(decoding: data[..<found.lowerBound], as: UTF8.self).components(separatedBy: "\r\n"), first = lines[0].split(separator: " ")
@@ -108,6 +153,7 @@ func serve(_ port: UInt16, onlyThisMac: Bool, _ answer: @escaping (Request, Stri
 func fromWebsite(_ r: Request) -> Bool { ["http", "file:", "null"].contains(where: (r.headers["origin"] ?? "").hasPrefix) }
 // For Spicetube. Violentmonkey in Firefox sends no origin, so the userscript adds X-Spicetube, which a website can't send without asking first.
 serve(pagePort, onlyThisMac: true) { r, _ in
+  if r.method == "GET", r.path == "/safari", r.headers["host"] == "127.0.0.1:\(pagePort)" { return safariPage() }
   guard r.method == "POST", ["/poll", "/hello"].contains(r.path), r.headers["origin"]?.hasPrefix("chrome-extension://") == true || (!fromWebsite(r) && r.headers["x-spicetube"] == "1"), r.headers["host"] == "127.0.0.1:\(pagePort)" else { return Response(status: "403 Forbidden") }
   return Response(type: "application/json", body: poll(hold: r.path == "/poll")) // hello: is it installed?
 }

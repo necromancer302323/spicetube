@@ -29,6 +29,8 @@ It works with Chrome, Edge, Brave, Vivaldi and Opera. To choose, add for example
 
 ### Firefox
 
+On a Mac, `curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s firefox` sets up the Phone Sync helper and opens each place below in turn. On Windows, use `$env:SPICETUBE_BROWSER='firefox'; irm https://spicetube-website.vercel.app/install.ps1 | iex`. By hand:
+
 1. Add [Violentmonkey](https://addons.mozilla.org/firefox/addon/violentmonkey/), a free add-on that runs scripts on websites.
 2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js) and press **Install**.
 3. Reload YouTube Music.
@@ -37,11 +39,17 @@ This is your own Firefox, so you stay signed in. The script holds the same code 
 
 ### Safari on a Mac
 
+```sh
+curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s safari
+```
+
+This sets up the Phone Sync helper, then opens each place below and waits for you. Safari only accepts add-ons and permissions from the person using it. By hand:
+
 1. Get [Userscripts](https://apps.apple.com/app/userscripts/id1463298887), a free app, from the App Store and open it once. Then tick it in Safari → Settings → Extensions.
 2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js), click the `</>` icon next to the address bar, and click the message to install.
 3. Open YouTube Music, click `</>` again, choose **Always Allow on This Website** and reload.
 
-No flame button? In Settings → Extensions → Userscripts → **Edit Websites**, set `music.youtube.com` to **Allow**. It's the same script as for Firefox. Phone Sync works with a TV code; Spicetube Connect can't be reached from Safari. For Spotify links, open `open.spotify.com`, click `</>` next to the address bar and choose **Always Allow on This Website** (CSV files work without this). KuGou lyrics aren't available in Safari.
+No flame button? In Settings → Extensions → Userscripts → **Edit Websites**, set `music.youtube.com` to **Allow**. It's the same script as for Firefox. For Phone Sync without a code, press **Phone Sync** → **Connect this Mac** once. For Spotify links, open `open.spotify.com`, click `</>` next to the address bar and choose **Always Allow on This Website** (CSV files work without this). KuGou lyrics aren't available in Safari.
 
 ### Windows, with one command
 
@@ -149,7 +157,7 @@ Control YouTube Music on any computer with Spicetube from the YouTube Music app 
   `launchctl bootout gui/$(id -u)/app.spicetube.connect; sudo rm -r /Library/LaunchAgents/app.spicetube.connect.plist "/Library/Application Support/Spicetube"`
 - Without an Apple developer signature, macOS blocks the downloaded installer until people choose **Open Anyway**. `connect/build.sh` signs it when `SIGN_APP` and `SIGN_PKG` are set; it still has to be notarized after that.
 - YouTube Music has to stay open on the computer. The commands go through YouTube's cast service, so the phone can be on the same Wi-Fi or any other network.
-- Spicetube Connect (`connect/main.swift` for Mac, `connect/windows/` for Windows) exists because Chrome extensions can't announce anything on the local network. It only does that, and passes on the pairing code the phone made up.
+- Spicetube Connect (`connect/main.swift` for Mac, `connect/windows/` for Windows) exists because Chrome extensions can't announce anything on the local network. It only does that, and passes on the pairing code the phone made up. Safari can't talk to it, so there the code goes through YouTube's cast service: both keep a secret word, which Safari gets once from `http://127.0.0.1:38521/safari`.
 - Music that plays on the phone itself isn't synced, and the computer can't control it. Tap Cast to move it to the computer.
 - With several YouTube Music windows open, only the first one is linked.
 - `extension/custom/phoneSync.js` acts like a TV, and `connect` in `sw.js` passes its requests on. What was needed to do so comes from [yt-cast-receiver](https://github.com/patrickkfkan/yt-cast-receiver) (MIT License). This isn't an official YouTube API, so a change by YouTube can break it.

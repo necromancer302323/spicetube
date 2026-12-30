@@ -129,8 +129,10 @@ SOFTWARE.
     receive(l, hello.text);
     if (!l.sid || !l.gsession) throw Error("YouTube's answer was incomplete");
     wait = 1000; setMode("ready");
+    let listed = 0;
     while (!off && link === l && (phones.size || !old(me))) {
-      const from = Date.now();
+      const from = Date.now(), word = SAFARI && shared()?.word;
+      if (word && from - listed > 30 * 60e3) { listed = from; register(word).catch((e) => { listed = 0; console.warn("[Phone Sync]", e.message); }); }
       const r = await call("bc/bind", { ...l.base, RID: "rpc", SID: l.sid, gsessionid: l.gsession, CI: 1, AID: l.aid, TYPE: "xmlhttp" }); // answered when there is something, or empty after 25 seconds
       if (r.status !== 200) throw Error(`YouTube answered ${r.status}`);
       if (!receive(l, r.text) && Date.now() - from < 500) await rest(1000);
@@ -167,6 +169,17 @@ SOFTWARE.
       for (const code of r.codes) register(code).catch((e) => { console.warn("[Phone Sync]", e.message); showNotification("Your phone couldn't connect. Try again.", true); });
     }
   }
+  // Safari can't talk to Spicetube Connect. They share a secret word instead: this player is registered under it, and Spicetube Connect joins it with the phone's code as its name.
+  const SAFARI = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent), HELPER = "http://127.0.0.1:38521", WORD = "phone-sync-connect", CODE = /^spicetube-code:([\w-]{1,100})$/, used = new Set();
+  const shared = () => { try { return JSON.parse(LocalStorage.get(WORD)); } catch { return null; } };
+  function onWord(e) {
+    const { spicetubeConnect: word, name } = e.data || {};
+    if (e.origin !== HELPER || !/^[\w-]{36}$/.test(word) || typeof name !== "string") return;
+    LocalStorage.set(WORD, JSON.stringify({ word, name }));
+    register(word).then(() => showNotification(`Connected. Phones on your Wi-Fi now find “${name}” under Cast.`), (err) => showNotification(`Couldn't connect: ${err.message}`, true));
+    refresh();
+  }
+  if (SAFARI) addEventListener("message", onWord);
   async function register(code) {
     for (let i = 0; !link?.sid; i++) { if (i > 20) throw Error("Not connected to YouTube"); await new Promise((next) => setTimeout(next, 1000)); } // the page has only just opened
     const r = await call("pairing/register_pairing_code", {}, { access_type: "permanent", app: "ytcr", pairing_code: code, screen_id: link.me.screen, screen_name: NAME, device_id: link.me.device, ...link.secret });
@@ -284,7 +297,9 @@ SOFTWARE.
     loungeStatus(data) {
       const devices = json(data.devices);
       if (!devices) return;
-      const here = new Map(devices.filter((d) => d.type === "REMOTE_CONTROL" && d.id).map((d) => [d.id, d.name || d.clientName || "Phone"]));
+      const remotes = devices.filter((d) => d.type === "REMOTE_CONTROL" && d.id), codeOf = (d) => CODE.exec(d.name)?.[1];
+      for (const d of remotes) if (codeOf(d) && !used.has(d.id)) { used.add(d.id); register(codeOf(d)).catch((e) => { console.warn("[Phone Sync]", e.message); showNotification("Your phone couldn't connect. Try again.", true); }); }
+      const here = new Map(remotes.filter((d) => !codeOf(d)).map((d) => [d.id, d.name || d.clientName || "Phone"]));
       const joined = [...here.keys()].filter((id) => !phones.has(id)), left = [...phones.keys()].filter((id) => !here.has(id));
       phones.clear();
       for (const [id, name] of here) phones.set(id, name);
@@ -352,13 +367,16 @@ SOFTWARE.
     const list = [];
     if (nearby?.blocked) list.push(P(B("macOS is blocking Spicetube Connect, so phones can't find this Mac. "), "Open System Settings → Privacy & Security → Local Network and turn on Spicetube Connect."));
     else if (nearby) list.push(P("On your phone, on the same Wi-Fi, open YouTube Music, tap the Cast icon at the top and choose ", B(nearby.name), "."));
+    const mac = SAFARI && shared(), connect = () => action(mac ? "Connect again" : "Connect this Mac", () => window.open(`${HELPER}/safari`, "spicetube-connect", "popup,width=420,height=200"));
+    if (mac) list.push(P("On your phone, on the same Wi-Fi, open YouTube Music, tap the Cast icon at the top and choose ", B(mac.name), "."), P("Not there? The helper may have been removed or replaced."), connect());
+    else if (SAFARI) list.push(P(B("On the same Wi-Fi, without a code: "), "this needs a small helper on your Mac. If you don't have it yet, open Terminal and run this:"), h("code", { style: { userSelect: "all", overflowWrap: "anywhere" } }, "curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s safari"), P("Then press this once:"), connect());
     const show = action("Show TV code", async () => {
       show.disabled = true;
       try { show.replaceWith(h("b", { style: { fontSize: "22px", letterSpacing: "1px", userSelect: "all" } }, (await code()).replace(/(\d{3})(?=\d)/g, "$1 "))); } catch (e) { show.disabled = false; showNotification(e.message, true); }
     });
-    box.replaceChildren(...list, P(B(nearby ? "On another network: " : "First time: "), "in YouTube Music on your phone, tap Cast, then “Link with TV code” or “Add a device”, and enter this code:"), show,
+    box.replaceChildren(...list, P(B(nearby || SAFARI ? "On another network: " : "First time: "), "in YouTube Music on your phone, tap Cast, then “Link with TV code” or “Add a device”, and enter this code:"), show,
       P(B("After that: "), "tap Cast and look for ", B(NAME), ". If it isn't there, use a new code."),
-      ...(nearby || (/Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)) ? [] : [P("No place for a code on your phone? Install Spicetube Connect on this computer (Mac or Windows). Then phones on the same Wi-Fi find it without a code.")]),
+      ...(nearby || SAFARI ? [] : [P("No place for a code on your phone? Install Spicetube Connect on this computer (Mac or Windows). Then phones on the same Wi-Fi find it without a code.")]),
       P("Keep YouTube Music open on this computer. The phone can be on the same Wi-Fi or any other network."));
   }
   const btn = new Spicetube.Playbar.Button("Phone Sync", PHONE, () => { draw(); PopupModal.display({ title: "Phone Sync", content: box }); });
@@ -368,7 +386,7 @@ SOFTWARE.
   navigator.locks.request("spicetube-phone-sync", { signal: stop.signal }, () => { clearTimeout(slow); setMode("starting"); meet(); return run(); }).catch(() => {});
   addEventListener("spicetube:disable", function disable(e) {
     if (e.detail !== "custom/phoneSync.js") return;
-    e.preventDefault(); removeEventListener("spicetube:disable", disable);
+    e.preventDefault(); removeEventListener("spicetube:disable", disable); removeEventListener("message", onWord);
     send(["loungeScreenDisconnected", {}]);
     off = true; stop.abort(); wake(); clearTimeout(slow); clearTimeout(reportTimer); clearTimeout(mirrorTimer); btn.deregister();
     for (const t of EVENTS) document.removeEventListener(t, onMedia, true);

@@ -28,6 +28,8 @@ jobs:
           $folder = "$env:LOCALAPPDATA\Spicetube\extension"; $path = '"path":"' + $folder.Replace('\', '\\') + '"'
           $data = if ($env:SPICETUBE_BROWSER -eq 'edge') { "$env:LOCALAPPDATA\Microsoft\Edge\User Data" } else { "$env:LOCALAPPDATA\Google\Chrome\User Data" }
           function Added { [bool](Get-ChildItem $data -Depth 1 -File -Filter '*Preferences' | Select-String -SimpleMatch $path) }
+          '== Firefox'; $was = $env:SPICETUBE_BROWSER; $env:SPICETUBE_BROWSER = 'firefox'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'Violentmonkey' -or "$said" -notmatch 'Done\.') { throw 'Firefox steps missing' }; if (Test-Path $folder) { throw 'Firefox needs no folder' }
+          $env:SPICETUBE_BROWSER = $was
           '== install'; Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1 | Tee-Object -Variable said
           if ($env:SPICETUBE_BROWSER -eq 'edge') { if ("$said" -notmatch 'Drag the folder') { throw 'Did not show the steps' }; return } # those are for a person
           if (-not (Added)) { throw 'The browser does not have Spicetube' }

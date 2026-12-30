@@ -3,7 +3,7 @@
 # SIGN_APP="Developer ID Application: ..." and SIGN_PKG="Developer ID Installer: ..." sign it. Without them, macOS warns people who download it.
 set -e
 cd "$(dirname "$0")"
-VERSION=1.0
+VERSION=1.1
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 APP="$T/root/Library/Application Support/Spicetube/Spicetube Connect.app"
 mkdir -p "$APP/Contents/MacOS" "$T/root/Library/LaunchAgents" "$T/scripts"
