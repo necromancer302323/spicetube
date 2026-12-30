@@ -1,7 +1,7 @@
 // node install/userscript.mjs: builds site/spicetube.user.js, for browsers that can't load the extension: Safari with the free Userscripts app, Firefox with Violentmonkey.
 // It is the same code as the extension. Only the few chrome.* functions that sw.js and bridge.js use are replaced below.
 import fs from "node:fs";
-const root = new URL("../", import.meta.url), read = (p) => fs.readFileSync(new URL(p, root), "utf8"), list = (d) => fs.readdirSync(new URL(d, root)).filter((f) => /\.(m?js|css|ini)$/.test(f)).sort();
+const root = new URL("../", import.meta.url), read = (p) => fs.readFileSync(new URL(p, root), "utf8").replaceAll("\r\n", "\n"), list = (d) => fs.readdirSync(new URL(d, root)).filter((f) => /\.(m?js|css|ini)$/.test(f)).sort();
 const manifest = JSON.parse(read("extension/manifest.json")), page = manifest.content_scripts.find((c) => c.world === "MAIN").js;
 const files = Object.fromEntries(["community.json", "theme-map.css", "basic.css", ...page].map((f) => [f, read(`extension/${f}`)]));
 for (const f of JSON.parse(read("extension/index.json"))) files[f] = read(`extension/${f}`);
