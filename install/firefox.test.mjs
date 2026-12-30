@@ -32,7 +32,8 @@ try {
   console.log("after a reload", again); assert.deepEqual(again, { theme, ran: first.extensions, failed: 0 });
   await d.executeScript('document.getElementById("movie_player")?.playVideo?.()'); await sleep(5000);
   console.log("song at", await d.executeScript('return document.querySelector("video")?.currentTime'), "s (GitHub's computers may not be allowed to play)");
-  const ads = await d.executeScript('return [localStorage.getItem("spicetube-early"), JSON.stringify(JSON.parse(\'{"adPlacements":[1],"adSlots":[1],"song":1}\'))]');
+  const ads = await d.executeScript('return [localStorage.getItem("spicetube-early"), JSON.stringify(window.JSON.parse(\'{"adPlacements":[1],"adSlots":[1],"song":1}\'))]'); // window.JSON is the page's, plain JSON the driver's own
+  console.log("the player's data has", await d.executeScript('const r = document.getElementById("movie_player")?.getPlayerResponse?.(); return r ? { song: r.videoDetails?.title, ads: ["adPlacements", "adSlots", "playerAds"].filter((k) => k in r) } : "nothing"'));
   console.log("ad blocker", ads); assert.deepEqual(ads, ["custom/adBlock.js", '{"song":1}']);
   const web = await run(async () => { const a = await Spicetube._call("kugou", { title: "Never Gonna Give You Up", artist: "Rick Astley", secs: 213 }).catch((e) => ({ error: e.message })), b = await Spicetube._call("connect", { path: "pairing/generate_screen_id", query: {} }); return { lyrics: !!a.lrc, phoneSync: b.status }; });
   console.log("other sites", web); assert.equal(web.phoneSync, 200);
