@@ -29,7 +29,8 @@
   .sm-note{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-radius:10px;background:rgba(var(--spice-rgb-text),.1);margin-bottom:20px}
   .sm-err{color:#ff7a7a}.sm-form{display:flex;flex-direction:column;gap:12px;max-width:720px}.sm-form textarea{min-height:220px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
   .sm-form h2{font-size:18px;margin:12px 0 0}.sm-form p{margin:0}
-  .sm-end{display:flex;align-items:center;gap:8px;flex:none}.sm-gear{all:unset;cursor:pointer;display:inline-flex;padding:4px;border-radius:50%;color:var(--spice-subtext)}.sm-gear:hover{color:var(--spice-text);background:rgba(var(--spice-rgb-text),.12)}.sm-card a{color:inherit}`;
+  .sm-end{display:flex;align-items:center;gap:8px;flex:none}.sm-gear{all:unset;cursor:pointer;display:inline-flex;padding:4px;border-radius:50%;color:var(--spice-subtext)}.sm-gear:hover{color:var(--spice-text);background:rgba(var(--spice-rgb-text),.12)}.sm-card a{color:inherit}
+  .sm-quiet{all:unset;cursor:pointer;align-self:flex-start;margin-top:48px;font-size:12px;color:var(--spice-subtext)}.sm-quiet:is(:hover,:focus-visible){text-decoration:underline}`;
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.400 13a7.500 7.500 0 0 0 0-2l2.100-1.600a.5.5 0 0 0 .1-.7l-2-3.400a.5.5 0 0 0-.6-.2l-2.500 1a7.300 7.300 0 0 0-1.700-1l-.4-2.600a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.5l-.4 2.600a7.700 7.700 0 0 0-1.700 1l-2.500-1a.5.5 0 0 0-.6.2l-2 3.400a.5.5 0 0 0 .1.700L4.600 11a7.900 7.900 0 0 0 0 2l-2.100 1.600a.5.5 0 0 0-.1.700l2 3.400c.1.2.4.3.6.2l2.500-1a7.300 7.300 0 0 0 1.700 1l.4 2.600c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.5l.4-2.600a7.700 7.700 0 0 0 1.700-1l2.500 1c.2.1.5 0 .6-.2l2-3.400a.5.5 0 0 0-.1-.7zM12 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg>';
 
   const act = async (op, args) => {
@@ -161,13 +162,43 @@
       location.reload();
     }, h("label", { style: { display: "flex", gap: "10px", margin: "0 0 20px" } }, all, "Also delete bookmarks, listening stats and extension settings"));
   }
+  // Safari's scripts can't reach the phone helper, but a small window can. The helper then deletes the script as well.
+  const HELPER = "http://127.0.0.1:38521", SAFARI = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+  const viaWindow = () => new Promise((done) => {
+    const w = open(`${HELPER}/uninstall`, "_blank", "width=440,height=240"), start = Date.now();
+    let ready = false;
+    const end = (ok) => { clearInterval(timer); removeEventListener("message", hear); w?.close(); done(ok); };
+    const hear = (e) => {
+      if (e.origin !== HELPER || e.source !== w) return;
+      if (e.data === "ready") { ready = true; w.postMessage("uninstall", HELPER); } else end(e.data === "done");
+    };
+    addEventListener("message", hear);
+    const timer = setInterval(() => { if (!w || w.closed || (!ready && Date.now() - start > 6000)) end(false); }, 300); // no helper, or an older one
+  });
+  function uninstall() {
+    ask("Uninstall Spicetube?", "This removes Spicetube and its phone helper from this computer, along with your bookmarks, listening stats and settings. Your YouTube Music account and playlists stay as they are. Save a backup first if you might come back.", "Uninstall", async () => {
+      const gone = SAFARI && viaWindow(); // first, because Safari only allows windows right after a click
+      const r = await S._call("uninstall").catch((e) => S.showNotification(e.message, true, 6000));
+      if (!r) return;
+      const end = () => { wipe(); location.reload(); };
+      if ((r.self && !r.helperLeft) || await gone) return setTimeout(end, 1500);
+      wipe();
+      const mac = /Mac/.test(navigator.platform), steps = [];
+      if (!r.self && !SAFARI) steps.push("Click the Violentmonkey icon in Firefox's toolbar, open its dashboard, and delete Spicetube there.");
+      if (SAFARI || (r.helperLeft && mac)) steps.push(h("span", {}, `Paste this into the Terminal app. It removes ${SAFARI ? "Spicetube from Safari and " : ""}the phone helper.`, h("code", { style: { display: "block", margin: "8px 0 0", userSelect: "all" } }, "curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s uninstall")));
+      else if (r.helperLeft) steps.push("Open Windows Settings > Apps, and uninstall Spicetube or Spicetube Connect there. That is the phone helper.");
+      S.PopupModal.display({ title: steps.length > 1 ? "Two steps left" : "One step left", content: h("div", {}, steps.map((s) => h("p", { style: { margin: "0 0 16px" } }, s)),
+        h("div", { style: { display: "flex", justifyContent: "flex-end" } }, h("button", { className: "sm-btn primary", onclick: end }, "Done"))) });
+    });
+  }
   function manage() {
     const file = h("input", { type: "file", accept: ".json", ariaLabel: "Backup file", onchange: () => { if (file.files[0]) restore(file.files[0]); file.value = ""; } });
     const btn = (label, fn) => h("button", { className: "sm-btn", style: { alignSelf: "flex-start" }, onclick: fn }, label);
     return h("div", { className: "sm-form" },
       h("h2", {}, "Backup"), h("p", {}, "Saves everything to one file: what you have installed, your theme, code you added, bookmarks, listening stats and extension settings. Use it to set up another computer."), btn("Save a backup", backup),
       h("h2", {}, "Restore"), h("p", {}, "Choose a backup file."), file,
-      h("h2", {}, "Reset"), h("p", {}, "Start again if something breaks. If the page is too broken to get here, press Ctrl+Shift+E anywhere in YouTube Music."), btn("Reset…", reset));
+      h("h2", {}, "Reset"), h("p", {}, "Start again if something breaks. If the page is too broken to get here, press Ctrl+Shift+E anywhere in YouTube Music."), btn("Reset…", reset),
+      h("button", { className: "sm-quiet", onclick: uninstall }, "Uninstall Spicetube…"));
   }
 
   const swatches = (colors) => h("div", { className: "sm-swatches" }, ["main", "card", "text", "button"].map((k) => h("i", { style: { background: `#${colors[k] || "000"}` } })));

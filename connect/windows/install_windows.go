@@ -110,6 +110,21 @@ func install() bool {
 	return true
 }
 
+// Asked for in YouTube Music. Does the same as Settings > Apps, without its message, once the browser has its answer.
+func uninstallSoon() bool {
+	me, _ := os.Executable()
+	if !strings.EqualFold(me, filepath.Join(os.Getenv("LOCALAPPDATA"), "Spicetube Connect", "SpicetubeConnect.exe")) {
+		return false
+	}
+	time.AfterFunc(time.Second, func() {
+		c := exec.Command(me, "uninstall") // it stops this one
+		c.Env = append(os.Environ(), "SPICETUBE_QUIET=1")
+		c.Dir = os.TempDir()
+		c.Start()
+	})
+	return true
+}
+
 func copyFile(from, to string) error {
 	in, err := os.Open(from)
 	if err != nil {

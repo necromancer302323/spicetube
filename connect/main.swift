@@ -88,6 +88,37 @@ func safariPage() -> Response {
   """)
 }
 
+let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+/// Deletes what install.sh made, then this program. The .pkg puts it in /Library, which only an administrator can change: false.
+func uninstall() -> Bool {
+  guard Bundle.main.executablePath?.hasPrefix("\(home)/Library/Application Support/Spicetube/") == true else { return false }
+  log("Uninstalling")
+  let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh")
+  // bootout comes last, because it also stops this script
+  p.arguments = ["-c", "sleep 1; rm -rf \"$HOME/Library/LaunchAgents/app.spicetube.connect.plist\" \"$HOME/Library/Application Support/Spicetube\"; defaults delete app.spicetube.connect; launchctl bootout gui/$(id -u)/app.spicetube.connect || kill \(getpid())"]
+  return (try? p.run()) != nil
+}
+
+/// For Safari, which can't ask by itself. This page only goes ahead when YouTube Music, which opened it, says so.
+func uninstallPage() -> Response {
+  Response(type: "text/html", headers: "X-Frame-Options: DENY\r\nCache-Control: no-store\r\n", body: """
+  <!doctype html><title>Uninstall Spicetube</title><body style="font:16px system-ui;padding:24px;color-scheme:light dark"><p id="p">To uninstall Spicetube, use the button under Backup &amp; reset in its Marketplace.</p>
+  <script>const music = "https://music.youtube.com";
+  addEventListener("message", async (e) => {
+    if (e.origin !== music || e.source !== opener || e.data !== "uninstall") return;
+    p.textContent = "Removing Spicetube… If macOS asks about data from other apps, press Allow.";
+    const r = await fetch("/uninstall", { method: "POST" }).catch(() => null);
+    opener.postMessage(r?.ok ? "done" : "failed", music);
+  });
+  opener?.postMessage("ready", music);</script>
+  """)
+}
+/// The script in the Userscripts app. macOS may ask first.
+func removeScript() -> Bool {
+  let file = home + "/Library/Containers/com.userscripts.macos.Userscripts-Extension/Data/Documents/scripts/Spicetube.user.js"
+  do { try FileManager.default.removeItem(atPath: file); return true } catch { return (error as? CocoaError)?.code == .fileNoSuchFile }
+}
+
 // ---- A very small web server
 struct Request { var method = "", path = "", headers: [String: String] = [:], body = "" }
 struct Response { var status = "200 OK", type = "application/xml", headers = "", body = "" }
@@ -154,7 +185,12 @@ func fromWebsite(_ r: Request) -> Bool { ["http", "file:", "null"].contains(wher
 // For Spicetube. Violentmonkey in Firefox sends no origin, so the userscript adds X-Spicetube, which a website can't send without asking first.
 serve(pagePort, onlyThisMac: true) { r, _ in
   if r.method == "GET", r.path == "/safari", r.headers["host"] == "127.0.0.1:\(pagePort)" { return safariPage() }
-  guard r.method == "POST", ["/poll", "/hello"].contains(r.path), r.headers["origin"]?.hasPrefix("chrome-extension://") == true || (!fromWebsite(r) && r.headers["x-spicetube"] == "1"), r.headers["host"] == "127.0.0.1:\(pagePort)" else { return Response(status: "403 Forbidden") }
+  if r.method == "GET", r.path == "/uninstall", r.headers["host"] == "127.0.0.1:\(pagePort)" { return uninstallPage() }
+  if r.method == "POST", r.path == "/uninstall", r.headers["origin"] == "http://127.0.0.1:\(pagePort)", r.headers["host"] == "127.0.0.1:\(pagePort)" {
+    return removeScript() && uninstall() ? Response(type: "application/json", body: "{}") : Response(status: "409 Conflict") // its own page above
+  }
+  guard r.method == "POST", ["/poll", "/hello", "/uninstall"].contains(r.path), r.headers["origin"]?.hasPrefix("chrome-extension://") == true || (!fromWebsite(r) && r.headers["x-spicetube"] == "1"), r.headers["host"] == "127.0.0.1:\(pagePort)" else { return Response(status: "403 Forbidden") }
+  if r.path == "/uninstall" { return uninstall() ? Response(type: "application/json", body: "{}") : Response(status: "409 Conflict") }
   return Response(type: "application/json", body: poll(hold: r.path == "/poll")) // hello: is it installed?
 }
 // For phones

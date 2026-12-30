@@ -38,6 +38,12 @@ jobs:
           '== remove, as Settings > Apps does'
           $env:SPICETUBE_QUIET = 1; Start-Process "$env:LOCALAPPDATA\Spicetube Connect\SpicetubeConnect.exe" uninstall -Wait; Start-Sleep 5
           foreach ($p in "$env:LOCALAPPDATA\Spicetube", "$env:LOCALAPPDATA\Spicetube Connect") { "$p left: $(Test-Path $p)"; if (Test-Path $p) { throw 'Not removed' } }
+          '== remove, as the button in YouTube Music does'
+          $env:SPICETUBE_QUIET = 1; Start-Process out\SpicetubeConnect.exe; Start-Sleep 5
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Spicetube\extension" | Out-Null
+          $null = Invoke-WebRequest -UseBasicParsing -Method Post -Headers @{ 'X-Spicetube' = '1' } http://127.0.0.1:38521/uninstall; Start-Sleep 10
+          foreach ($p in "$env:LOCALAPPDATA\Spicetube", "$env:LOCALAPPDATA\Spicetube Connect") { "$p left: $(Test-Path $p)"; if (Test-Path $p) { throw 'Not removed' } }
+          if (Get-Process SpicetubeConnect -ErrorAction SilentlyContinue) { throw 'The helper still runs' }
       - name: Firefox with Violentmonkey
         if: matrix.browser == 'chrome'
         shell: bash

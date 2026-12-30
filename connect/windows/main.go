@@ -74,8 +74,14 @@ func fromWebsite(r *http.Request) bool {
 
 // For Spicetube. Violentmonkey in Firefox sends no origin, so the userscript adds X-Spicetube, which a website can't send without asking first.
 func page(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" || (r.URL.Path != "/poll" && r.URL.Path != "/hello") || !(strings.HasPrefix(r.Header.Get("Origin"), "chrome-extension://") || (!fromWebsite(r) && r.Header.Get("X-Spicetube") == "1")) || r.Host != fmt.Sprintf("127.0.0.1:%d", pagePort) {
+	if r.Method != "POST" || (r.URL.Path != "/poll" && r.URL.Path != "/hello" && r.URL.Path != "/uninstall") || !(strings.HasPrefix(r.Header.Get("Origin"), "chrome-extension://") || (!fromWebsite(r) && r.Header.Get("X-Spicetube") == "1")) || r.Host != fmt.Sprintf("127.0.0.1:%d", pagePort) {
 		http.Error(w, "Not allowed", 403)
+		return
+	}
+	if r.URL.Path == "/uninstall" {
+		if !uninstallSoon() {
+			http.Error(w, "Not installed", 409)
+		}
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

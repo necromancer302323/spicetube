@@ -74,7 +74,7 @@ To update, download the zip again, replace the files in the same folder, and cli
 
 To control the music from your phone, see [Phone Sync](#phone-sync).
 
-To uninstall, remove Spicetube from `chrome://extensions`. YouTube Music itself is never modified.
+To uninstall, open the Marketplace → **Backup & reset** and press **Uninstall Spicetube…** at the very bottom. It also removes the phone helper and the folder the install command made. In Firefox it shows the last step, because a script can't delete itself there. You can also remove Spicetube from `chrome://extensions`. YouTube Music itself is never modified.
 
 ## How it maps to Spicetify
 

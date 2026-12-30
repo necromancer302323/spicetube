@@ -34,6 +34,14 @@ try {
   console.log("song at", await d.executeScript('return document.querySelector("video")?.currentTime'), "s (GitHub's computers may not be allowed to play)");
   const web = await run(async () => { const a = await Spicetube._call("kugou", { title: "Never Gonna Give You Up", artist: "Rick Astley", secs: 213 }).catch((e) => ({ error: e.message })), b = await Spicetube._call("connect", { path: "pairing/generate_screen_id", query: {} }); return { lyrics: !!a.lrc, phoneSync: b.status }; });
   console.log("other sites", web); assert.equal(web.phoneSync, 200);
+  const last = await run(async () => {
+    const wait = (n) => new Promise((r) => setTimeout(r, n)), press = async (t) => { [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t).click(); await wait(1500); };
+    localStorage.setItem("spicetube:test", "1"); Spicetube.CustomApp.open("marketplace"); await wait(3000);
+    for (const t of ["Backup & reset", "Uninstall Spicetube…", "Uninstall"]) await press(t);
+    await wait(5000);
+    return { says: document.querySelector(".spicetube-modal")?.innerText || "", kept: localStorage.getItem("spicetube:test"), theme: (await Spicetube._call("state")).theme };
+  });
+  console.log("uninstall", last); assert(/Violentmonkey/.test(last.says) && !last.kept && !last.theme);
   console.log("PASS", (await d.getCapabilities()).get("browserVersion"), process.platform);
 } catch (e) { failed = 1; console.log("FAIL", e.message); }
 await Promise.race([d.quit(), sleep(5000)]); server.close(); process.exit(failed);

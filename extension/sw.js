@@ -365,6 +365,14 @@ const ops = {
     await chrome.storage.local.clear();
     return ops.state(null, tabId, await load());
   },
+  // The phone helper also deletes itself and the folder the install command made. Scripts in Safari and Firefox can't remove themselves (self: false).
+  async uninstall() {
+    const r = (await chrome.permissions.contains({ origins: ["http://127.0.0.1:38521/*"] })) && await fetch("http://127.0.0.1:38521/uninstall", { method: "POST", body: "", signal: AbortSignal.timeout(5000) }).catch(() => null);
+    await chrome.storage.local.clear();
+    const self = !!chrome.management?.uninstallSelf; // needs no permission
+    if (self) setTimeout(() => chrome.management.uninstallSelf(), 300); // after the answer
+    return { self, helperLeft: !!r && !r.ok }; // left: an older helper, or one from the .pkg, which needs the password
+  },
   // Themes other people made: the ones Spicetify's own Marketplace lists (GitHub topic "spicetify-themes"), of which only the colors
   // work here, and those in community.json, which were made for YouTube Music. Kept for a day.
   community(args) { return (listing ??= listThemes(args).finally(() => { listing = null; })); },
