@@ -54,10 +54,12 @@
         throw "$value not found" }
       $extensions = if ($browser -eq 'edge') { 'edge://extensions' } else { 'chrome://extensions' }
       try {
-        Start-Process $exe '--new-window about:blank'; Start-Sleep 3
+        Start-Process $exe '--no-first-run --new-window about:blank'
         $process = [IO.Path]::GetFileNameWithoutExtension($exe)
-        $front = { [Windows.Automation.AutomationElement]::FocusedElement.Current.ProcessId }
-        if ((Get-Process -Id (& $front)).ProcessName -ne $process) { throw "$name isn't in front" }
+        $front = { try { [Windows.Automation.AutomationElement]::FocusedElement.Current.ProcessId } catch { 0 } }
+        $ready = { (Get-Process -Id (& $front) -ErrorAction SilentlyContinue).ProcessName -eq $process }
+        for ($i = 0; $i -lt 40 -and -not (& $ready); $i++) { Start-Sleep -Milliseconds 500 }
+        Start-Sleep 2; if (-not (& $ready)) { throw "$name isn't in front" }
         [Windows.Forms.SendKeys]::SendWait('^l'); [Windows.Forms.SendKeys]::SendWait("$extensions{ENTER}"); Start-Sleep 2
         $id = & $front
         $window = $root.FindAll('Children', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $id)) | Select-Object -First 1
@@ -71,7 +73,10 @@
         for ($i = 0; $i -lt 30 -and -not (& $added); $i++) { Start-Sleep 1 }
         if (-not (& $added)) { throw 'no answer' }
       } catch {
-        if ($env:SPICETUBE_TEST) { throw }
+        if ($env:SPICETUBE_TEST) {
+          if ($window) { foreach ($e in $window.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) { $c = $e.Current; if ($c.AutomationId -or $c.Name) { Write-Host "$($c.ControlType.ProgrammaticName) | $($c.AutomationId) | $($c.Name) | $($c.ClassName)" } } }
+          throw
+        }
         explorer.exe "/select,$folder"
         Write-Host "`nThat didn't work here, so two steps are left:`n  1. In $name, open $extensions and turn on Developer mode.`n  2. Drag the folder called `"extension`" from the window that just opened onto that page.`n`nWaiting for Spicetube to be added... (Ctrl+C to stop)"
         for ($i = 0; $i -lt 600 -and -not (& $added); $i++) { Start-Sleep 1 }
