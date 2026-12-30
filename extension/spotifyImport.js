@@ -150,7 +150,7 @@ SOFTWARE.
       if (!p.tracks.length) throw Error("No songs found there.");
       job = { ...p, results: Array(p.tracks.length).fill(undefined), privacy: "PRIVATE" };
       run(job);
-    } catch (e) { showNotification(e.message, true, 7000); }
+    } catch (e) { const p = root?.querySelector(".si-error"); if (p) p.textContent = e.message; else showNotification(e.message, true, 7000); }
   }
   async function run(j) {
     j.running = true; j.error = ""; draw();
@@ -219,11 +219,12 @@ SOFTWARE.
   }
   function startView() {
     const link = h("input", { type: "text", placeholder: "https://open.spotify.com/playlist/...", ariaLabel: "Spotify playlist link", onkeydown: (e) => { e.stopPropagation(); if (e.key === "Enter") go.click(); } });
-    const go = button("Find songs", async () => { go.disabled = true; await start(() => fromLink(link.value.trim())); go.disabled = false; }, true);
+    const go = button("Find songs", async () => { go.disabled = true; root.querySelector(".si-error").textContent = ""; await start(() => fromLink(link.value.trim())); go.disabled = false; }, true);
     const file = h("input", { type: "file", accept: ".csv,text/csv", hidden: true, onchange: () => file.files[0] && start(() => fromCSV(file.files[0])) });
     return [
       h("p", {}, "Paste a link to a public Spotify playlist or album. You can check every match before anything is added to your account."),
       h("div", { className: "si-bar" }, link, go),
+      h("p", { className: "si-error", role: "alert", style: { color: "var(--spice-text)" } }),
       h("h2", {}, "Over 100 songs, private playlists or Liked Songs"),
       h("p", {}, "Spotify links only show the first 100 songs. For the rest, export the playlist as a CSV file at ", h("a", { href: "https://exportify.net", target: "_blank", rel: "noopener" }, "exportify.net"), " (a separate website that asks you to sign in to Spotify), then choose the file here."),
       h("div", { className: "si-bar" }, button("Choose CSV file", () => file.click()), file)];

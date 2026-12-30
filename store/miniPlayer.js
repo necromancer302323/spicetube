@@ -1,6 +1,6 @@
 // NAME: Mini Player
 // AUTHOR: Spicetube
-// DESCRIPTION: A small window with the cover, controls and lyrics that stays on top of your other apps. Button in the player bar. Lyrics send the song title and artist to lrclib.net; the lyrics button turns them off.
+// DESCRIPTION: A small window with the cover, controls and lyrics that stays on top of your other apps (in Safari and Firefox it's an ordinary window). Button in the player bar. Lyrics send the song title and artist to lrclib.net; the lyrics button turns them off.
 (() => {
   const { h, icon, Player, LocalStorage, showNotification } = Spicetube;
   const CSS = `
@@ -45,9 +45,8 @@
 
   async function toggle() {
     if (win) return win.close();
-    if (!window.documentPictureInPicture) return showNotification("Mini Player needs a newer version of Chrome", true);
-    let w;
-    try { w = await documentPictureInPicture.requestWindow({ width: 320, height: 470 }); } catch (e) { return showNotification(`Couldn't open the mini player: ${e.message}`, true); }
+    let w; // Safari and Firefox get an ordinary small window
+    try { w = window.documentPictureInPicture ? await documentPictureInPicture.requestWindow({ width: 320, height: 470 }) : window.open("", "spicetube-mini", "popup,width=320,height=470"); if (!w) throw Error("allow pop-ups for YouTube Music"); } catch (e) { return showNotification(`Couldn't open the mini player: ${e.message}`, true); }
     win = w; btn.active = true;
     const b = (label, ic, fn, cls = "") => h("button", { type: "button", className: cls, title: label, ariaLabel: label, onclick: () => { fn(); setTimeout(update, 150); } }, icon(ic, 22));
     const img = h("img", { alt: "" }), name = h("b"), artist = h("span"), line = h("div", { className: "line" }), cur = h("span"), dur = h("span");

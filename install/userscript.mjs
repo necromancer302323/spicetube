@@ -11,8 +11,29 @@ const sw = read("extension/sw.js"), start = 'importScripts("parse.js");\n';
 if (sw.split(start).length !== 2) throw Error("sw.js no longer starts with importScripts");
 const url = "https://spicetube-website.vercel.app/spicetube";
 
+// Runs in the page. Safari can't blur what is drawn on a canvas, which several add-ons do with the cover: enlarging a tiny copy step by step looks the same.
+// ponytail: ignores saturate(), so Glass's "color" setting does nothing there
+function blurForSafari() {
+  const P = CanvasRenderingContext2D.prototype, draw = P.drawImage;
+  if ("filter" in P) return;
+  P.drawImage = function (img, ...a) {
+    const px = +/blur\(([\d.]+)px/.exec(this.filter)?.[1], dim = +(/brightness\(([\d.]+)/.exec(this.filter)?.[1] ?? 1);
+    if (!px || a.length !== 4) return draw.call(this, img, ...a);
+    const [x, y, w, h] = a;
+    let from = img;
+    for (let s = Math.min(1, 1.5 / px), last = false; !last; s *= 2) {
+      last = s * 2 >= 1;
+      const c = document.createElement("canvas"), to = c.getContext("2d");
+      c.width = Math.max(2, w * s); c.height = Math.max(2, h * s); to.imageSmoothingQuality = "high";
+      draw.call(to, from, 0, 0, c.width, c.height); from = c;
+    }
+    draw.call(this, from, x, y, w, h);
+    if (dim < 1) { this.save(); this.fillStyle = `rgba(0,0,0,${1 - dim})`; this.fillRect(x, y, w, h); this.restore(); }
+  };
+}
+
 // Everything in here runs next to the page, where GM functions work. The page's own scripts can't reach it.
-function setup(FILES, VERSION, PAGE) {
+function setup(FILES, VERSION, PAGE, BLUR) {
   const HERE = "spicetube-file:", heard = [], changed = [], keys = ["enabled", "theme", "scheme", "added", "updates", "files", "catalog", "community", "checkedAt", "css", "account", "accounts"];
   // Runs code in the page itself. YouTube only allows scripts that carry its number for this visit, so this waits until the first one is there.
   const allow = window.trustedTypes?.createPolicy ? trustedTypes.createPolicy("spicetube-userscript", { createScript: (s) => s }) : { createScript: (s) => s };
@@ -29,6 +50,7 @@ function setup(FILES, VERSION, PAGE) {
   };
   const EARLY = "spicetube-early"; // read before anything else, because GM storage answers too late for the ad blocker
   if (localStorage.getItem(EARLY)) inject(FILES[localStorage.getItem(EARLY)] || "", localStorage.getItem(EARLY));
+  inject(BLUR, "blur.js");
   for (const f of PAGE) inject(FILES[f], f);
 
   const chrome = {
@@ -61,12 +83,17 @@ function setup(FILES, VERSION, PAGE) {
     // Phone Sync's service is on this site too, where Safari needs no permission for it
     const lounge = "https://www.youtube.com/api/lounge/";
     if (u.startsWith(lounge)) return window.fetch(`${location.origin}/api/lounge/${u.slice(lounge.length)}`, { method, body: body && String(body), headers: body ? { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" } : {}, credentials: "omit", signal }).then(async (r) => answer(r.status, await r.text())).catch((e) => { throw signal?.aborted ? signal.reason : e; }); // Safari calls a timeout an AbortError
-    return new Promise((done, fail) => {
+    // Safari only lets Userscripts reach sites that the user allowed or that allow everyone
+    const safari = GM.info?.scriptHandler === "Userscripts", host = new URL(u).hostname;
+    if (safari && host.endsWith(".kugou.com")) return ask().catch(() => answer(200, "{}")); // counts as "nothing found", so the other lyrics sources are used
+    if (safari && host === "open.spotify.com") return ask().catch((e) => { throw Object.assign(e, { hint: "Safari doesn't let Spicetube reach Spotify yet. Open open.spotify.com in Safari, click the </> icon next to the address bar, choose Always Allow on This Website, then try again here. Or use a CSV file." }); });
+    return ask();
+    function ask() { return new Promise((done, fail) => {
       signal?.addEventListener("abort", () => fail(signal.reason));
       const form = body instanceof URLSearchParams;
       const sent = (GM.xmlHttpRequest || GM.xmlhttpRequest)({ url: u, method, data: body === undefined ? undefined : String(body), headers: { ...(form && { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" }), ...(u.startsWith("http://127.0.0.1:") && { "X-Spicetube": "1" }) }, anonymous: true, onload: (r) => done(answer(r.status, r.responseText)), onerror: () => fail(TypeError("Failed to fetch")), ontimeout: () => fail(TypeError("Failed to fetch")) });
       sent?.catch?.(() => fail(TypeError("Failed to fetch")));
-    });
+    }); }
   };
   return { chrome, fetch };
 }
@@ -89,7 +116,7 @@ ${[...new Set(manifest.host_permissions.map((h) => new URL(h.replace("*.", "").r
 const code = `${head}(() => {
 const window = document.defaultView; // Violentmonkey has its own window, which messages from the page never come from
 if (window.top !== window) return;
-const { chrome, fetch } = (${setup})(${JSON.stringify(files)}, ${JSON.stringify(manifest.version)}, ${JSON.stringify(page)});
+const { chrome, fetch } = (${setup})(${JSON.stringify(files)}, ${JSON.stringify(manifest.version)}, ${JSON.stringify(page)}, ${JSON.stringify(`(${blurForSafari})()`)});
 (() => {
 ${read("extension/parse.js")}
 ${sw.replace(start, "")}

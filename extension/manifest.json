@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Spicetube",
-  "version": "0.12.3",
+  "version": "0.12.4",
   "description": "Extensions, themes and snippets for YouTube Music.",
   "minimum_chrome_version": "138",
   "permissions": ["storage", "unlimitedStorage", "scripting", "userScripts"],

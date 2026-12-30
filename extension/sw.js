@@ -396,8 +396,8 @@ const ops = {
   async spotify({ url }) {
     const m = String(url).match(/(?:open\.spotify\.com\/(?:intl-[\w-]+\/)?(?:embed\/)?|spotify:)(playlist|album)[/:](\w{22})(?!\w)/);
     if (!m) throw Error("Paste a Spotify link like https://open.spotify.com/playlist/...");
-    const r = await fetch(`https://open.spotify.com/embed/${m[1]}/${m[2]}`, { credentials: "omit", signal: AbortSignal.timeout(20000) }).catch(() => null);
-    if (!r?.ok) throw Error("Couldn't reach Spotify. Try again.");
+    const r = await fetch(`https://open.spotify.com/embed/${m[1]}/${m[2]}`, { credentials: "omit", signal: AbortSignal.timeout(20000) }).catch((e) => ({ hint: e.hint })); // hint: from install/userscript.mjs
+    if (!r.ok) throw Error(r.hint || "Couldn't reach Spotify. Try again.");
     const json = (await r.text()).match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s)?.[1];
     const entity = json && JSON.parse(json).props?.pageProps?.state?.data?.entity;
     if (!entity?.trackList) throw Error("Spotify won't show that playlist. It may be private or deleted. Use a CSV file for private playlists.");
