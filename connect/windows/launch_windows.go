@@ -14,25 +14,44 @@ import (
 	"time"
 )
 
-// Same as ../../install/launcher.sh: opens YouTube Music in a Chrome window of its own, with Spicetube loaded. The usual Chrome is never touched.
-// Chrome forgets an extension loaded this way when it quits, so this runs at every start. Settings and the Google sign-in stay in Profile.
+// Same as ../../install/launcher.sh: opens YouTube Music in an ordinary browser tab, with Spicetube loaded. It has its own settings there: the usual ones are never touched.
+// The browser forgets an extension loaded this way when it quits, so this runs at every start. Settings and the Google sign-in stay in Profile.
 const music = "https://music.youtube.com/"
 
 func appDir() string { return filepath.Join(os.Getenv("LOCALAPPDATA"), "Spicetube") }
 
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
 
-func chromePath() string {
-	for _, base := range []string{"ProgramFiles", "ProgramW6432", "ProgramFiles(x86)", "LOCALAPPDATA"} {
-		dir := filepath.Join(os.Getenv(base), "Google", "Chrome", "Application")
-		versions, _ := filepath.Glob(filepath.Join(dir, "[0-9]*"))
-		for _, v := range versions {
-			if major, _ := strconv.Atoi(strings.Split(filepath.Base(v), ".")[0]); major >= 138 && exists(filepath.Join(dir, "chrome.exe")) {
-				return filepath.Join(dir, "chrome.exe")
+// The same list is in ../../install/install.ps1
+var browsers = [][2]string{
+	{"chrome", `Google\Chrome\Application\chrome.exe`}, {"edge", `Microsoft\Edge\Application\msedge.exe`},
+	{"brave", `BraveSoftware\Brave-Browser\Application\brave.exe`}, {"vivaldi", `Vivaldi\Application\vivaldi.exe`}, {"opera", `Programs\Opera\opera.exe`},
+}
+
+// The browser install.ps1 picked, or else the first one there is that is new enough
+func findBrowser() (name, path string) {
+	chosen, _ := os.ReadFile(filepath.Join(appDir(), "browser"))
+	for _, b := range browsers {
+		for _, base := range []string{"ProgramFiles", "ProgramW6432", "ProgramFiles(x86)", "LOCALAPPDATA"} {
+			exe := filepath.Join(os.Getenv(base), b[1])
+			if os.Getenv(base) == "" || !exists(exe) {
+				continue
+			}
+			ok := b[0] == "vivaldi" || b[0] == "opera" // they count their versions differently
+			versions, _ := filepath.Glob(filepath.Join(filepath.Dir(exe), "[0-9]*"))
+			for _, v := range versions {
+				major, _ := strconv.Atoi(strings.Split(filepath.Base(v), ".")[0])
+				ok = ok || major >= 138
+			}
+			if ok && b[0] == strings.TrimSpace(string(chosen)) {
+				return b[0], exe
+			}
+			if ok && path == "" {
+				name, path = b[0], exe
 			}
 		}
 	}
-	return ""
+	return
 }
 
 // Chrome's cookie file keeps the site, sometimes the site it was used on, and the name next to each other, followed by the encrypted value. Only their presence is checked.
@@ -57,9 +76,13 @@ func signIns(profile string) map[string]bool {
 }
 
 func launch() {
-	profile, chrome := filepath.Join(appDir(), "Profile"), chromePath()
+	name, chrome := findBrowser()
+	profile := filepath.Join(appDir(), "Profile")
+	if name != "chrome" {
+		profile += "-" + name // browsers can't share one
+	}
 	if chrome == "" {
-		say("Spicetube needs Google Chrome 138 or newer. Install or update Chrome, then open Spicetube again.")
+		say("Spicetube needs a newer browser: Chrome, Edge or Brave 138 or later, Vivaldi or Opera. Install or update one, then open Spicetube again.")
 		quiet("cmd", "/c", "start", "", "https://www.google.com/chrome/")
 		return
 	}
@@ -68,14 +91,14 @@ func launch() {
 		args = append([]string{"--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check"}, args...)
 		return exec.Command(chrome, append(args, strings.Fields(os.Getenv("SPICETUBE_CHROME_ARGS"))...)...) // the variable is for tests
 	}
-	if exists(filepath.Join(profile, "lockfile")) { // already open: another window is enough. Chrome deletes this file when it quits.
-		run("--app=" + music).Run()
+	if exists(filepath.Join(profile, "lockfile")) { // already open: another tab is enough. Chrome deletes this file when it quits.
+		run(music).Run()
 		return
 	}
-	// Google doesn't allow signing in while an extension is loaded this way, so that happens first, in plain Chrome
+	// Google doesn't allow signing in while an extension is loaded this way, so that happens first, without Spicetube
 	if os.Getenv("SPICETUBE_NO_SIGNIN") == "" && !signedIn(profile) {
 		before := signIns(profile)
-		c := run("--app=https://accounts.google.com/ServiceLogin?service=youtube&continue=" + music)
+		c := run("https://accounts.google.com/ServiceLogin?service=youtube&continue=" + music)
 		if c.Start() == nil {
 			done := make(chan struct{})
 			go func() { c.Wait(); close(done) }()
@@ -147,7 +170,7 @@ func launch() {
 			}
 		}
 	}()
-	reply := "Chrome gave no answer"
+	reply := "The browser gave no answer"
 	select {
 	case reply = <-answer:
 	case <-time.After(30 * time.Second):
@@ -157,6 +180,6 @@ func launch() {
 		fail(reply)
 		return
 	}
-	run("--app=" + music).Run()
+	run(music).Run()
 	c.Wait() // Chrome quits when this program does, because the pipes close
 }

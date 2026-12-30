@@ -1,0 +1,60 @@
+/* NAME: Pop Art */
+/* TYPE: theme */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Thick outlines, flat bright colors and hard shadows, like a comic book. */
+/*
+[Lemonade]
+text = 17130a
+subtext = 4a4326
+main = ffe45c
+sidebar = ffd93a
+player = ffffff
+card = fff4b8
+button = c2185b
+button-active = 0b57c2
+tab-active = fff4b8
+notification = fff4b8
+[Bubblegum]
+text = 2a0f20
+subtext = 5c3850
+main = ffc4e1
+sidebar = ffb2d7
+player = ffffff
+card = ffe3f1
+button = 8a1fb0
+button-active = b8003f
+tab-active = ffe3f1
+notification = ffe3f1
+[Sky]
+text = 0b1b2b
+subtext = 33495e
+main = a9defc
+sidebar = 96d4f8
+player = ffffff
+card = d8f1ff
+button = b3261e
+button-active = 3d2bb5
+tab-active = d8f1ff
+notification = d8f1ff
+[Night]
+text = fffbe8
+subtext = cfc8a8
+main = 1b1830
+sidebar = 242040
+player = 242040
+card = 342e5c
+button = ffd60a
+button-active = ff5c8a
+tab-active = 342e5c
+notification = 342e5c
+*/
+ytmusic-two-row-item-renderer:not([aspect-ratio="MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_CIRCLE"]) :is(.image-wrapper, ytmusic-thumbnail-renderer, img), :is(ytmusic-menu-popup-renderer, tp-yt-paper-listbox, .spicetube-menu, .spicetube-modal, .sm-card, .lyr:not(.full)), ytmusic-search-box .search-box { border-radius: 14px !important; }
+ytmusic-two-row-item-renderer .image-wrapper { box-shadow: 0 0 0 3px var(--spice-text), 6px 6px 0 3px var(--spice-text); transition: transform .12s, box-shadow .12s; }
+ytmusic-two-row-item-renderer:hover .image-wrapper { transform: translate(3px, 3px); box-shadow: 0 0 0 3px var(--spice-text), 2px 2px 0 3px var(--spice-text); }
+ytmusic-carousel #items { padding: 4px 10px 4px 4px !important; box-sizing: border-box; }
+ytmusic-search-box .search-box, :is(ytmusic-menu-popup-renderer, tp-yt-paper-listbox, .spicetube-menu, .spicetube-modal, .sm-card, .lyr:not(.full)) { border: 3px solid var(--spice-text) !important; }
+:is(ytmusic-carousel-shelf-basic-header-renderer, ytmusic-shelf-renderer) .title { font-weight: 900 !important; font-size: 36px !important; letter-spacing: -.03em; }
+#guide-wrapper { border-right: 3px solid var(--spice-text) !important; box-sizing: border-box; }
+html:not(.spb-fs) ytmusic-app-layout > :is(ytmusic-player-bar, ytmusic-miniplayer) { border-top: 3px solid var(--spice-text) !important; box-sizing: border-box; }
+ytmusic-navigation-button-renderer button { border: 2px solid var(--spice-text) !important; }
+#nav-bar-divider, #guide-divider { display: none !important; }

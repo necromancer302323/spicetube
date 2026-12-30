@@ -13,7 +13,7 @@ const BASE_COLORS = {
 };
 
 const DAY = 24 * 60 * 60 * 1000;
-const load = async () => ({ enabled: {}, theme: "", scheme: "", added: [], updates: [], files: {}, catalog: { at: 0, items: [] }, ...(await chrome.storage.local.get(["enabled", "theme", "scheme", "added", "updates", "files", "catalog"])) });
+const load = async () => ({ enabled: {}, theme: "", scheme: "", added: [], updates: [], files: {}, catalog: { at: 0, items: [] }, account: "", accounts: {}, ...(await chrome.storage.local.get(["enabled", "theme", "scheme", "added", "updates", "files", "catalog", "account", "accounts"])) });
 
 const readFile = async (path) => {
   const r = await fetch(chrome.runtime.getURL(path)).catch(() => null);
@@ -87,6 +87,22 @@ async function items(state) {
   });
 }
 
+// ---- Accounts. What is installed is shared. Each YouTube Music account has its own theme, and its own choice of what is on:
+// accounts = { account: { theme, scheme, on: [ids] } }. enabled, theme and scheme are those of the account used last.
+// Files from Terminal are shared too: the ad blocker among them has to start before the page knows whose it is.
+async function switchTo(account, state) {
+  const all = await items(state), own = all.filter((i) => i.type !== "theme" && i.installed && i.source !== "cli"), { accounts } = state, mine = accounts[account];
+  if (state.account) accounts[state.account] = { theme: state.theme, scheme: state.scheme, on: own.filter((i) => i.enabled).map((i) => i.id) };
+  if (mine) { // a new account starts with what is there now
+    for (const i of own) state.enabled[i.id] = mine.on.includes(i.id);
+    if (state.theme) state.enabled[state.theme] = true; // stays installed
+    const there = all.some((i) => i.id === mine.theme);
+    Object.assign(state, { theme: there ? mine.theme : "", scheme: there ? mine.scheme : "" });
+  }
+  state.account = account;
+  await chrome.storage.local.set({ account, accounts, enabled: state.enabled, theme: state.theme, scheme: state.scheme });
+}
+
 // ---- Readable colors. Spicetify themes are made for Spotify's layout, so a scheme's text can end up on a background it was never meant for.
 // Colors that can be read stay exactly as the theme has them. The others move towards black or white, only as far as needed.
 const channels = (c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
@@ -110,7 +126,7 @@ function colorsOn(bg, c) {
   };
 }
 const SIDEBAR = "#guide-wrapper,#mini-guide,ytmusic-guide-renderer", PLAYER = "ytmusic-player-bar,ytmusic-miniplayer";
-const CARD = "ytmusic-search-box,tp-yt-paper-listbox,ytmusic-menu-popup-renderer,tp-yt-paper-dialog,.spicetube-menu,.spicetube-modal,.lyr:not(.full),.qs-box,.spb-pct,.spv-pct,html.spicetube-fold .spicetube-playbar";
+const CARD = "ytmusic-search-box,tp-yt-paper-listbox,ytmusic-menu-popup-renderer,tp-yt-paper-dialog,.spicetube-menu,.spicetube-flame,.spicetube-modal,.lyr:not(.full),.qs-box,.spb-pct,.spv-pct,html.spicetube-fold .spicetube-playbar";
 
 function themeCSS(colors) {
   const c = { ...colors };
@@ -145,6 +161,7 @@ async function buildCSS(state, all) {
   const known = theme?.full && theme.url && JSON.parse((await readFile("community.json")) || "[]").find((c) => c.url === theme.url);
   let css = themeCSS(theme && (theme.schemes[state.scheme] || Object.values(theme.schemes)[0] || known?.palette));
   if (theme && Object.keys(theme.schemes).length) css += (await readFile("theme-map.css")).replace("/*surfaces*/", `, ${SIDEBAR}, ${PLAYER}, ${CARD}`); // without schemes, the theme brings its own colors
+  if (!theme) css += await readFile("basic.css");
   if (theme?.full) css += `\n${theme.code}\n${known?.fix || ""}\n`;
   for (const s of all) if (s.type === "snippet" && s.enabled) css += `\n/* ${s.file.replace(/\*\//g, "")} */\n${s.code}\n`;
   // Browsers ignore @import (used for fonts) anywhere but at the top
@@ -188,6 +205,45 @@ async function run(item, tabId) {
   } catch (e) { return e.message; }
 }
 
+// The ad blocker has to be there before the page's own scripts, which run() is too late for
+async function early(all) {
+  const id = "adBlock", item = all.find((i) => i.path === "custom/adBlock.js" && i.enabled), [now] = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+  if (item && !now) await chrome.scripting.registerContentScripts([{ id, js: [item.path], matches: ["https://music.youtube.com/*"], runAt: "document_start", world: "MAIN" }]);
+  else if (!item && now) await chrome.scripting.unregisterContentScripts({ ids: [id] });
+}
+chrome.runtime.onInstalled.addListener(async () => early(await items(await load())).catch(() => {}));
+
+// For ops.community. Only one at a time: GitHub allows few searches a minute. If it refused a part, try again in 10 minutes.
+let listing = null;
+async function listThemes({ refresh } = {}) {
+  const { community: kept } = await chrome.storage.local.get("community");
+  if (kept?.v === 2 && !refresh && Date.now() - kept.at < DAY) return kept; // v 2: with every color scheme
+  const picked = JSON.parse((await readFile("community.json")) || "[]");
+  const get = (u) => fetch(u, { credentials: "omit", signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r : Promise.reject(Error(`HTTP ${r.status}`))));
+  const page = async (n) => (await get(`https://api.github.com/search/repositories?q=topic:spicetify-themes&sort=stars&per_page=100&page=${n}`)).json();
+  let repos, missed = false;
+  try {
+    const first = await page(1), rest = Math.min(9, Math.ceil(first.total_count / 100) - 1); // GitHub stops at 1000 results
+    repos = [first, ...(await Promise.all(Array.from({ length: Math.max(0, rest) }, (_, n) => page(n + 2).catch(() => { missed = true; return { items: [] }; }))))].flatMap((p) => p.items);
+    repos = [...new Map(repos.map((r) => [r.full_name, r])).values()];
+  } catch { return kept || { at: 0, items: picked, offline: true }; }
+  const found = await Promise.all(repos.map(async (r) => {
+    try {
+      const base = (b) => `https://raw.githubusercontent.com/${r.full_name}/${b || r.default_branch}/`;
+      const list = [await (await get(`${base()}manifest.json`)).json()].flat().filter((m) => typeof m.schemes === "string" && m.name && !/legacy|beta|pre-release|historical/i.test(m.name));
+      return await Promise.all(list.map(async (m) => {
+        try {
+          const url = new URL(m.schemes, base(m.branch)), schemes = parseIni(await download(fileUrl(url.href))), all = Object.values(schemes);
+          return all.length && { type: "theme", name: String(m.name).slice(0, 60), author: r.owner.login, stars: r.stargazers_count, repo: r.html_url, url: url.href, colors: all[0], count: all.length, schemes };
+        } catch { return null; }
+      }));
+    } catch { return null; } // no manifest: not a theme that can be listed
+  }));
+  const community = { v: 2, at: Date.now() - (missed ? DAY - 6e5 : 0), items: [...picked, ...found.flat().filter(Boolean).sort((a, b) => b.stars - a.stars)] };
+  await chrome.storage.local.set({ community });
+  return community;
+}
+
 const ops = {
   async state(_, __, state) {
     // First start, a restored backup, or an update from a version that came with these files: download what should be installed
@@ -197,6 +253,7 @@ const ops = {
       await ensure([...new Set([...Object.keys(state.enabled).filter((id) => state.enabled[id] !== null), state.theme])].filter((id) => state.catalog.items.some((c) => c.id === id)), state);
     } catch (e) { storeError = e.message; }
     const all = await items(state);
+    await early(all).catch(() => {}); // it still runs with the others then
     await chrome.storage.local.set({ css: await buildCSS(state, all) });
     return {
       items: all.map(({ code, path, ...i }) => i),
@@ -279,11 +336,11 @@ const ops = {
   // Everything needed to set up another computer. Files added from Terminal are included as code.
   async backup(_, __, state) {
     const custom = (await items(state)).filter((i) => i.source === "cli").map((i) => ({ file: i.file, code: i.code, cli: true }));
-    return { spicetube: 1, version: chrome.runtime.getManifest().version, date: new Date().toISOString(), enabled: state.enabled, theme: state.theme, scheme: state.scheme, added: [...state.added, ...custom] };
+    return { spicetube: 1, version: chrome.runtime.getManifest().version, date: new Date().toISOString(), enabled: state.enabled, theme: state.theme, scheme: state.scheme, account: state.account, accounts: state.accounts, added: [...state.added, ...custom] };
   },
   async restore({ data }, tabId) {
     if (data?.spicetube !== 1 || !Array.isArray(data.added) || typeof data.enabled !== "object") throw Error("This isn't a Spicetube backup file.");
-    const index = await packaged(), enabled = {}, added = [];
+    const index = await packaged(), enabled = {}, added = [], accounts = {};
     let theme = String(data.theme || "");
     for (const [k, v] of Object.entries(data.enabled || {})) if (v === null || typeof v === "boolean") enabled[k] = v;
     for (const { file, code, url, meta, cli } of data.added) {
@@ -297,9 +354,10 @@ const ops = {
       }
       added.push({ file, code, ...(url && { url: fileUrl(url).href }), ...(meta && { meta: cleanMeta(meta) }) });
     }
+    for (const [k, a] of Object.entries(data.accounts || {})) if (/^\w+$/.test(k) && Array.isArray(a?.on)) accounts[k] = { theme: String(a.theme || ""), scheme: String(a.scheme || ""), on: a.on.map(String) };
     const { catalog, files } = await load();
     for (const id of Object.keys(files)) if ((enabled[id] ?? null) === null && theme !== id) delete files[id];
-    const state = { enabled, theme, scheme: String(data.scheme || ""), added, updates: [], files, catalog };
+    const state = { enabled, theme, scheme: String(data.scheme || ""), added, updates: [], files, catalog, account: String(data.account || ""), accounts };
     await chrome.storage.local.set({ ...state, checkedAt: 0 });
     return ops.state(null, tabId, state);
   },
@@ -309,29 +367,7 @@ const ops = {
   },
   // Themes other people made: the ones Spicetify's own Marketplace lists (GitHub topic "spicetify-themes"), of which only the colors
   // work here, and those in community.json, which were made for YouTube Music. Kept for a day.
-  async community({ refresh } = {}) {
-    const { community: kept } = await chrome.storage.local.get("community");
-    if (kept && !refresh && Date.now() - kept.at < DAY) return kept;
-    const picked = JSON.parse((await readFile("community.json")) || "[]");
-    const get = (u) => fetch(u, { credentials: "omit", signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r : Promise.reject(Error(`HTTP ${r.status}`))));
-    let repos;
-    try { repos = (await (await get("https://api.github.com/search/repositories?q=topic:spicetify-themes&sort=stars&per_page=100")).json()).items; } catch { return kept || { at: 0, items: picked, offline: true }; }
-    const found = await Promise.all(repos.map(async (r) => {
-      try {
-        const base = (b) => `https://raw.githubusercontent.com/${r.full_name}/${b || r.default_branch}/`;
-        const list = [await (await get(`${base()}manifest.json`)).json()].flat().filter((m) => typeof m.schemes === "string" && m.name && !/legacy|beta|pre-release|historical/i.test(m.name));
-        return await Promise.all(list.map(async (m) => {
-          try {
-            const url = new URL(m.schemes, base(m.branch)), schemes = Object.values(parseIni(await download(fileUrl(url.href))));
-            return schemes.length && { type: "theme", name: String(m.name).slice(0, 60), author: r.owner.login, stars: r.stargazers_count, repo: r.html_url, url: url.href, colors: schemes[0], count: schemes.length };
-          } catch { return null; }
-        }));
-      } catch { return null; } // no manifest: not a theme that can be listed
-    }));
-    const community = { at: Date.now(), items: [...picked, ...found.flat().filter(Boolean).sort((a, b) => b.stars - a.stars)] };
-    await chrome.storage.local.set({ community });
-    return community;
-  },
+  community(args) { return (listing ??= listThemes(args).finally(() => { listing = null; })); },
   // Timed lyrics from KuGou. It has no permission for web pages to read it, so it goes through here.
   async kugou({ title, artist, secs }) {
     const get = async (u, params) => (await fetch(`${u}?${String(new URLSearchParams(params)).replace(/\+/g, "%20")}`, { credentials: "omit", signal: AbortSignal.timeout(10000) })).json();
@@ -394,7 +430,11 @@ let queue = Promise.resolve();
 const SLOW = new Set(["connect", "community", "catalog", "kugou", "spotify", "checkUpdates"]); // only wait for the internet, so nothing should wait for them
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || sender.origin !== "https://music.youtube.com" || !Object.hasOwn(ops, msg.op)) return;
-  const work = async () => reply(await ops[msg.op](msg.args || {}, sender.tab.id, await load())), fail = (e) => reply({ error: e.message });
+  const work = async () => {
+    const state = await load();
+    if (msg.account && msg.account !== state.account && !SLOW.has(msg.op)) await switchTo(msg.account, state);
+    reply(await ops[msg.op](msg.args || {}, sender.tab.id, state));
+  }, fail = (e) => reply({ error: e.message });
   if (SLOW.has(msg.op)) work().catch(fail); else queue = queue.then(work).catch(fail);
   return true;
 });

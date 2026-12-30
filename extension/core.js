@@ -322,6 +322,7 @@
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if ($(".spicetube-overlay")) { PopupModal.hide(); e.stopPropagation(); }
+    else if ($(".spicetube-menu:not([inert])")) { closeMenu(); e.stopPropagation(); }
     else if (activeApp) { CustomApp.close(); e.stopPropagation(); }
   }, true);
 
@@ -383,13 +384,28 @@
       const room = Math.floor(right.getBoundingClientRect().left - box.getBoundingClientRect().left - 8), max = topbar.size && room >= 160 && room < 480 ? `${room}px` : "";
       if (box.style.maxWidth !== max) box.style.maxWidth = max;
     }
-    for (const app of apps.values()) {
-      const section = $("#guide ytmusic-guide-section-renderer");
-      if (section && app.entry.parentNode !== section) section.insertBefore(app.entry, $(":scope > #divider", section));
-    }
+    placeFlame();
   }
 
-  // ---- Menu: entries in the Spicetube topbar dropdown (Spicetify puts these in the profile menu)
+  // ---- The flame button, in the bottom left corner just above the player bar. It opens everything Spicetube adds.
+  const barTop = () => { const bar = $("ytmusic-miniplayer") || $("ytmusic-app-layout>ytmusic-player-bar"), r = bar?.getBoundingClientRect(); return r?.height && r.top < innerHeight && getComputedStyle(bar).visibility !== "hidden" ? r.top : innerHeight; };
+  const flame = h("button", { type: "button", className: "spicetube-flame", title: "Spicetube", ariaLabel: "Spicetube", ariaHasPopup: "menu", ariaExpanded: "false", onclick: () => openMenu(flame) }, icon("spice", 28));
+  // What the page looks like now, as classes. CSS could ask with body:has(...), but then Chrome rechecks the whole page after every change, which doubled the time a long playlist takes to open.
+  function markPage() {
+    const layout = $("ytmusic-app-layout"), is = (a) => !!layout?.hasAttribute(a);
+    for (const c of ["spicetube-app", "fad"]) root.classList.toggle(`${c}-open`, !!$(`.${c}`));
+    flame.classList.toggle("up", is("player-page-open") && is("is-mweb-modernization-enabled"));
+    flame.classList.toggle("away", is("player-fullscreened"));
+  }
+  function placeFlame() {
+    markPage();
+    const bottom = `${innerHeight - barTop() + 12}px`;
+    if (flame.style.bottom !== bottom) { flame.style.bottom = bottom; root.style.setProperty("--spicetube-flame", bottom); }
+    if (!flame.isConnected) document.body.append(flame);
+  }
+  addEventListener("resize", () => { if (flame.isConnected) placeFlame(); });
+
+  // ---- Menu: entries in the flame button's menu (Spicetify puts these in the profile menu)
   const menuItems = new Set();
   const Menu = {
     Item: class {
@@ -398,22 +414,25 @@
       register() { menuItems.add(this); } deregister() { menuItems.delete(this); }
     },
   };
+  const closeMenu = () => { flame.ariaExpanded = "false"; const menu = $(".spicetube-menu:not([inert])"); if (menu) leave(menu); };
   function openMenu(anchor) {
-    if ($(".spicetube-menu")) return leave($(".spicetube-menu"));
-    const row = (label, ic, fn) => h("button", { role: "menuitem", onclick: () => { leave(menu); guard(fn); } }, ic ? icon(ic, 18) : h("span", { className: "spicetube-icon" }), label);
+    if ($(".spicetube-menu:not([inert])")) return closeMenu();
+    const row = (label, ic, fn) => h("button", { role: "menuitem", onclick: () => { closeMenu(); guard(fn); } }, ic ? icon(ic, 18) : h("span", { className: "spicetube-icon" }), label);
     // In very narrow windows YouTube Music hides that part of the player bar, so its buttons stay reachable from here
-    const clipped = $(".spicetube-playbar")?.offsetWidth ? [] : [...playbar];
+    const clipped = !currentTrack() || $(".spicetube-playbar")?.offsetWidth ? [] : [...playbar].filter((b) => !/lyrics/i.test(b.title));
+    // Lyrics belong to the song that plays, so they open from the player bar only
     const menu = h("div", { className: "spicetube-menu", role: "menu" },
-      [...apps.values()].map((a) => row(a.name, a.icon, () => CustomApp.open(a.id))),
+      [...apps.values()].filter((a) => a.id !== "lyrics").map((a) => row(a.name, a.icon, () => CustomApp.open(a.id))),
       clipped.length ? h("hr") : null,
       clipped.map((b) => row(b.title, "", () => b.click())),
       menuItems.size ? h("hr") : null,
       [...menuItems].map((i) => row(i.name, i.isEnabled ? "check" : "", () => i.onClick(i))));
     const r = anchor.getBoundingClientRect();
-    menu.style.top = `${r.bottom + 6}px`; menu.style.right = `${innerWidth - r.right}px`;
-    document.body.append(menu);
+    menu.style.left = `${r.right + 4}px`; menu.style.bottom = `${innerHeight - r.top + 4}px`;
+    [...menu.children].forEach((c, i) => c.style.setProperty("--i", i));
+    document.body.append(menu); flame.ariaExpanded = "true";
     setTimeout(() => addEventListener("pointerdown", function off(e) {
-      if (!menu.contains(e.target)) { if (!anchor.contains(e.target) && menu.isConnected && !menu.inert) leave(menu); removeEventListener("pointerdown", off, true); }
+      if (!menu.contains(e.target)) { if (!anchor.contains(e.target) && menu.isConnected && !menu.inert) closeMenu(); removeEventListener("pointerdown", off, true); }
     }, true));
   }
 
@@ -465,37 +484,34 @@
     },
   };
 
-  // ---- CustomApp: a full page with its own sidebar entry
+  // ---- CustomApp: a full page, opened from the flame menu
   const apps = new Map();
   let activeApp = null;
   const CustomApp = {
     register({ id, name, icon: ic = "puzzle", render }) {
-      const entry = h("button", { className: "spicetube-guide-entry", type: "button", onclick: () => CustomApp.open(id) }, icon(ic), h("span", {}, name));
-      apps.set(id, { id, name, icon: ic, render, entry });
-      mountAll();
+      apps.set(id, { id, name, icon: ic, render });
     },
     open(id) {
       CustomApp.close();
       const app = apps.get(id);
       const page = h("div", { className: "spicetube-app" });
       const place = () => {
-        const bar = $("ytmusic-miniplayer") || $("ytmusic-app-layout>ytmusic-player-bar"), nav = $("ytmusic-nav-bar"), r = bar?.getBoundingClientRect();
+        const nav = $("ytmusic-nav-bar");
         const guide = $("#guide-wrapper")?.getBoundingClientRect(), mini = $("#mini-guide")?.getBoundingClientRect();
         page.style.left = `${Math.max(guide?.right || 0, mini?.right || 0)}px`;
         page.style.top = `${nav?.offsetHeight || 64}px`;
-        page.style.bottom = `${r && r.top < innerHeight && r.height && getComputedStyle(bar).visibility !== "hidden" ? innerHeight - r.top : 0}px`;
+        page.style.bottom = `${innerHeight - barTop()}px`;
       };
       place();
       const timer = setInterval(place, 300); addEventListener("resize", place);
       document.body.append(page);
-      app.entry.classList.add("active");
       activeApp = { page, timer, place, app, url: location.href };
       guard(app.render, page);
     },
     close() {
       if (!activeApp) return;
       clearInterval(activeApp.timer); removeEventListener("resize", activeApp.place);
-      activeApp.page.remove(); activeApp.app.entry.classList.remove("active");
+      activeApp.page.remove();
       activeApp = null;
     },
   };
@@ -508,10 +524,27 @@
     if (e.source !== window || e.data?.spicetube !== "res") return;
     pending.get(e.data.id)?.(e.data.res); pending.delete(e.data.id);
   });
+  let account = ""; // which YouTube Music account this is, as a code that says nothing about the person. Empty when signed out
+  async function findAccount() {
+    const get = (k) => window.ytcfg?.get?.(k);
+    let tries = 0;
+    await waitFor(() => get("LOGGED_IN") !== undefined || ++tries > 200, 25);
+    if (!get("LOGGED_IN")) return;
+    const id = get("DATASYNC_ID") || `${get("DELEGATED_SESSION_ID") || ""}|${get("SESSION_INDEX") || 0}`;
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)));
+    account = [...hash.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    // The settings of extensions change with it. They're stored in the page, so extensions can read them right away.
+    const was = LocalStorage.get("account"), mine = LocalStorage.get(`account:${account}`);
+    if (was === account) return;
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith("spicetube:settings:"));
+    if (was) LocalStorage.set(`account:${was}`, JSON.stringify(Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]))));
+    if (mine) { keys.forEach((k) => localStorage.removeItem(k)); for (const [k, v] of Object.entries(JSON.parse(mine))) localStorage.setItem(k, v); }
+    LocalStorage.set("account", account);
+  }
   const call = (op, args) => new Promise((resolve, reject) => {
     const id = ++reqId;
     pending.set(id, (r) => (r?.error ? reject(Error(r.error)) : resolve(r)));
-    postMessage({ spicetube: "req", id, op, args }, location.origin);
+    postMessage({ spicetube: "req", id, op, args, account }, location.origin);
   });
   const loaded = {}; // extension id -> error | null, for this page load
   // Runs extensions, all in one go because each trip to the service worker takes time. Syntax errors only surface as window errors, so listen for them.
@@ -560,7 +593,11 @@
       let rules;
       try { rules = sheet.cssRules; } catch { continue; } // from another site, or still loading
       if (rules.length) seenSheets.add(sheet);
-      for (let i = rules.length - 1; i >= 0; i--) if (/\.ytp-volume-area:has\([^)]*\[style/.test(rules[i].selectorText)) sheet.deleteRule(i);
+      for (let i = rules.length - 1; i >= 0; i--) {
+        const s = rules[i].selectorText;
+        if (/\.ytp-volume-area:has\([^)]*\[style/.test(s)) sheet.deleteRule(i);
+        else if (s?.includes("body:has(")) rules[i].selectorText = s.replace(/body:has\(\s*>?\s*\.(spicetube-app|fad)\)/g, "body:is(html.$1-open>body)"); // Glass, Popup Lyrics and Spotify Player Bar: same meaning, see markPage
+      }
     }
   }
   function tick() {
@@ -590,7 +627,16 @@
   @keyframes spicetube-out{to{opacity:0}}
   @keyframes spicetube-pop{35%{scale:1.3}70%{scale:.94}}
   .spicetube-btn.spicetube-pop{animation:spicetube-pop .26s ease-out}
-  .spicetube-menu{--from:scale(.92);transform-origin:top right;animation:spicetube-in .15s var(--spicetube-ease)}
+  .spicetube-menu{--from:scale(.6);transform-origin:bottom left;animation:spicetube-in .22s var(--spicetube-ease)}
+  .spicetube-menu>*{--from:translateY(8px);animation:spicetube-in .2s calc(40ms + var(--i,0)*30ms) var(--spicetube-ease) backwards}
+  @keyframes spicetube-flicker{25%{transform:scale(1.08,.94) rotate(-4deg)}50%{transform:scale(.94,1.12) rotate(3deg)}75%{transform:scale(1.05,.97) rotate(-2deg)}}
+  /* The flame flickers when it arrives, under the mouse and while its menu is open. It rests otherwise, because an animation that never stops redraws the page all day. */
+  .spicetube-flame{all:unset;box-sizing:border-box;position:fixed;left:12px;z-index:6;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--spice-card,#282828);color:var(--spice-button,#f03);box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer;--from:scale(0);animation:spicetube-in .4s cubic-bezier(.34,1.56,.64,1);transition:scale .2s var(--spicetube-ease)}
+  .spicetube-flame svg{transform-origin:50% 90%;animation:spicetube-flicker .7s ease-in-out 3}
+  .spicetube-flame:is(:hover,[aria-expanded=true]){scale:1.1}.spicetube-flame:is(:hover,[aria-expanded=true]) svg{animation:spicetube-flicker .7s ease-in-out infinite}.spicetube-flame:active{scale:.94}
+  #guide ytmusic-guide-renderer{padding-bottom:calc(var(--spicetube-flame,0px) + 60px)!important} /* the playlists in the sidebar end above the flame */
+  .spicetube-flame.up{margin-bottom:44px} /* above the tabs of the narrow now playing page */
+  html:fullscreen .spicetube-flame,.spicetube-flame.away{display:none}
   .spicetube-overlay{--from:none;animation:spicetube-in .15s ease-out}.spicetube-modal{--from:scale(.96);animation:spicetube-in .2s var(--spicetube-ease)}
   .spicetube-toast{--from:translate(-50%,12px);animation:spicetube-in .2s var(--spicetube-ease)}
   .spicetube-app{--from:none;animation:spicetube-in .14s ease-out}
@@ -601,8 +647,8 @@
   ytmusic-app-layout:not([player-page-open]) ytmusic-player-page tp-yt-paper-spinner-lite :is(div,#spinnerContainer){animation-play-state:paused!important}
   /* YouTube Music's own menus and pages just pop in. A short fade makes them feel calmer without making anyone wait. */
   ytmusic-menu-popup-renderer{animation:spicetube-in .12s ease-out}ytmusic-browse-response,ytmusic-search-page{animation:spicetube-in .16s ease-out}
-  html.spicetube-lite :is(.spicetube-btn.spicetube-pop,.plf-in,.lyr,.qs,.sm-card,.spicetube-menu,.spicetube-overlay,.spicetube-modal,.spicetube-toast,.spicetube-app,.spicetube-playbar,ytmusic-menu-popup-renderer,ytmusic-browse-response,ytmusic-search-page){animation:none!important}
-  @media (prefers-reduced-motion:reduce){:is(.spicetube-btn.spicetube-pop,.plf-in,.lyr,.qs,.sm-card,.spicetube-menu,.spicetube-overlay,.spicetube-modal,.spicetube-toast,.spicetube-app,.spicetube-playbar,ytmusic-menu-popup-renderer,ytmusic-browse-response,ytmusic-search-page){animation:none!important}}
+  html.spicetube-lite :is(.spicetube-btn.spicetube-pop,.plf-in,.lyr,.qs,.sm-card,.spicetube-menu,.spicetube-menu>*,.spicetube-flame,.spicetube-flame svg,.spicetube-overlay,.spicetube-modal,.spicetube-toast,.spicetube-app,.spicetube-playbar,ytmusic-menu-popup-renderer,ytmusic-browse-response,ytmusic-search-page){animation:none!important}
+  @media (prefers-reduced-motion:reduce){:is(.spicetube-btn.spicetube-pop,.plf-in,.lyr,.qs,.sm-card,.spicetube-menu,.spicetube-menu>*,.spicetube-flame,.spicetube-flame svg,.spicetube-overlay,.spicetube-modal,.spicetube-toast,.spicetube-app,.spicetube-playbar,ytmusic-menu-popup-renderer,ytmusic-browse-response,ytmusic-search-page){animation:none!important}}
   .spicetube-icon{display:inline-flex;min-width:18px;align-items:center;justify-content:center}
   .spicetube-buttons{display:inline-flex;align-items:center;gap:4px;flex:none}
   .spicetube-topbar{margin-right:8px}.spicetube-playbar{margin-right:8px;gap:0;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}.spicetube-playbar .spicetube-btn{flex:none}
@@ -619,7 +665,7 @@
   .spicetube-btn,.spicetube-round{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 6px;border-radius:16px;color:var(--spice-text,#fff);cursor:pointer;font:500 13px Roboto,sans-serif;position:relative}
   .spicetube-btn:hover,.spicetube-round:hover{background:rgba(var(--spice-rgb-text,255,255,255),.12)}
   .spicetube-btn.active{color:var(--spice-button,#f03)}.spicetube-btn[disabled]{opacity:.35;pointer-events:none}
-  :is(.spicetube-btn,.spicetube-round,.spicetube-menu button,.spicetube-guide-entry,.spicetube-app button,.spicetube-modal button):focus-visible{outline:2px solid var(--spice-text,#fff);outline-offset:1px}
+  :is(.spicetube-btn,.spicetube-round,.spicetube-menu button,.spicetube-flame,.spicetube-app button,.spicetube-modal button):focus-visible{outline:2px solid var(--spice-text,#fff);outline-offset:1px}
   .spicetube-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:70vw;padding:12px 18px;border-radius:8px;background:var(--spice-notification,#333);color:var(--spice-text,#fff);font:14px Roboto,sans-serif;z-index:100002;box-shadow:0 6px 24px rgba(0,0,0,.4)}
   /* Chrome puts a dropdown's own arrow right against the edge */
   :is(.sm,.spicetube-modal,.spicetube-app,.plt-bar,ytmusic-app) select:not(#x){appearance:none;padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:5px 5px;background-position:right 19px center,right 14px center;background-repeat:no-repeat}
@@ -631,25 +677,25 @@
   .spicetube-settings{display:flex;flex-direction:column;gap:14px}.spicetube-settings label{display:flex;align-items:center;justify-content:space-between;gap:20px}.spicetube-settings label>span:last-child{display:flex;align-items:center;gap:10px}
   .spicetube-settings input{accent-color:var(--spice-button,#f03)}.spicetube-settings input[type=checkbox]{width:18px;height:18px}.spicetube-settings input[type=range]{width:170px}.spicetube-settings output{min-width:44px;text-align:right;color:var(--spice-subtext,#aaa)}
   .spicetube-settings select{background:rgba(var(--spice-rgb-text,255,255,255),.1);color:inherit;border:0;border-radius:8px;padding:8px 10px;font:14px Roboto,sans-serif}.spicetube-settings option{color:#000;background:#fff}.spicetube-settings .spicetube-btn{align-self:flex-end;border:1px solid currentColor;padding:0 14px}
-  .spicetube-topbar .spicetube-news::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--spice-button,#f03)}
+  .spicetube-news::after{content:"";position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--spice-button,#f03)}
   .spicetube-menu{position:fixed;min-width:220px;max-height:70vh;overflow:auto;padding:6px;border-radius:10px;background:var(--spice-card,#282828);color:var(--spice-text,#fff);z-index:100000;box-shadow:0 8px 32px rgba(0,0,0,.5)}
   .spicetube-menu button{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:9px 12px;border-radius:6px;cursor:pointer;font:14px Roboto,sans-serif}
+  .spicetube-menu .spicetube-icon{width:20px}.spicetube-menu svg{width:20px;height:20px}
   .spicetube-menu button:hover,.spicetube-ctx:hover{background:rgba(var(--spice-rgb-text,255,255,255),.1)}
   .spicetube-menu hr{border:0;border-top:1px solid rgba(var(--spice-rgb-text,255,255,255),.12);margin:6px 0}
   ytmusic-menu-popup-renderer:has(.spicetube-ctx){overflow-x:hidden!important;scrollbar-width:thin} /* with Windows scrollbars, the longer menu also got a sideways one */
   .spicetube-ctx{display:flex;align-items:center;gap:14px;height:48px;padding:0 16px;cursor:pointer;color:var(--spice-text,#fff);font:14px Roboto,sans-serif;white-space:nowrap}
-  .spicetube-guide-entry{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:20px;width:100%;height:48px;padding:0 16px;border-radius:8px;cursor:pointer;color:var(--spice-text,#fff);font:500 16px Roboto,sans-serif}
-  .spicetube-guide-entry:hover,.spicetube-guide-entry.active{background:rgba(var(--spice-rgb-text,255,255,255),.1)}
-  body:has(>.spicetube-app) ytmusic-app-layout>:is(#content,ytmusic-player-page),body:has(>.spicetube-app) ytmusic-player-page *{visibility:hidden!important;transition:none!important} /* or it shows around a floating player bar */
+  /* Chrome skips the songs of a long list that are off screen. Otherwise it measures all of them again and again, even while a song just plays. */
+  :is(ytmusic-playlist-shelf-renderer,ytmusic-shelf-renderer) ytmusic-responsive-list-item-renderer{content-visibility:auto;contain-intrinsic-size:auto 56px}
+  html.spicetube-app-open ytmusic-app-layout>:is(#content,ytmusic-player-page),html.spicetube-app-open ytmusic-player-page *{visibility:hidden!important;transition:none!important} /* or it shows around a floating player bar */
   .spicetube-app{position:fixed;right:0;overflow:auto;background:var(--spice-main,#030303);color:var(--spice-text,#fff);z-index:5;font:14px/1.5 Roboto,sans-serif}
   `;
   (async () => {
-    const config = call("state"); // asked early, so the answer is ready when the page is
+    const config = findAccount().catch((e) => console.error("[Spicetube]", e)).then(() => call("state")); // asked early, so the answer is ready when the page is
     config.catch(() => {});
     await waitFor(() => document.head && document.body && $("ytmusic-nav-bar #right-content") && $("ytmusic-app-layout"), 50);
     document.head.append(h("style", { id: "spicetube-core" }, CSS));
-    const btn = new Topbar.Button("Spicetube", "spice", () => openMenu(btn.element));
-    Spicetube._updates = (n) => { btn.element.classList.toggle("spicetube-news", n > 0); btn.label = n ? `Spicetube: ${n} update${n > 1 ? "s" : ""} available in the Marketplace` : "Spicetube"; };
+    Spicetube._updates = (n) => { flame.classList.toggle("spicetube-news", n > 0); flame.title = flame.ariaLabel = n ? `Spicetube: ${n} update${n > 1 ? "s" : ""} available in the Marketplace` : "Spicetube"; };
     // Works even if something added has broken the page, so it doesn't use the Marketplace
     Keyboard.registerShortcut("ctrl+shift+e", async () => {
       if (!confirm("Reset Spicetube?\n\nThis removes every extension, theme and snippet. Bookmarks, listening stats and other saved data stay.")) return;
@@ -662,6 +708,8 @@
     if (gl) LocalStorage.remove("lite-told");
     else if (!LocalStorage.get("lite-told")) { LocalStorage.set("lite-told", "1"); showNotification("Graphics acceleration is off, so animations are reduced. You can turn it on in chrome://settings/system", false, 10000); }
     setInterval(() => guard(tick), 250);
+    new MutationObserver(() => guard(markPage)).observe($("ytmusic-app-layout"), { attributeFilter: ["player-page-open", "player-fullscreened", "is-mweb-modernization-enabled"] });
+    new MutationObserver(() => guard(markPage)).observe(document.body, { childList: true }); // pages of our own open and close here
     document.addEventListener("visibilitychange", () => { if (!document.hidden) guard(tick); });
     // Lets a theme show focus outlines only to people who move around with Tab
     addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.classList.add("spicetube-tab"); }, true);

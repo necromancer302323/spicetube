@@ -24,7 +24,7 @@ Open **Terminal**, paste this and press Return. It installs Spicetube and the Ph
 curl -fsSL https://spicetube-website.vercel.app/install.sh | bash
 ```
 
-Spicetube then opens as an app of its own, using the Chrome you have but with separate settings, so your usual Chrome isn't changed. The first time, it asks you to sign in to Google in a plain Chrome window, because Google doesn't allow signing in once Spicetube is loaded this way.
+Spicetube then opens in a browser tab: Chrome, Edge, Brave, Vivaldi or Opera. To choose, add for example `-s edge` to the end of the command (the website does that for you). It uses the browser you have but with separate settings, so your usual one isn't changed. The first time, it opens a tab to sign in to Google, because Google doesn't allow signing in once Spicetube is loaded this way.
 Run the same command to update. To remove everything, add ` -s uninstall` at the end. Code of your own (`.js`) still needs **Allow User Scripts**, so use the steps below for that.
 
 ### Windows, with one command
@@ -35,7 +35,7 @@ Open **PowerShell** from the Start menu, paste this and press Enter:
 irm https://spicetube-website.vercel.app/install.ps1 | iex
 ```
 
-It works like the Mac one: Spicetube opens from the Start menu in a Chrome window of its own, after you sign in to Google once. Run the same command to update. To remove everything, use **Settings > Apps > Spicetube**. If Windows Firewall asks, allow private networks, which Phone Sync needs.
+It works like the Mac one: Spicetube opens from the Start menu in a browser tab, with settings separate from your usual ones, after you sign in to Google once. Run the same command to update. To remove everything, use **Settings > Apps > Spicetube**. If Windows Firewall asks, allow private networks, which Phone Sync needs.
 `.github/workflows/windows.yml` tests installing, starting, updating and removing on Windows. Signing in and casting from a phone aren't covered.
 
 ### In your usual Chrome
@@ -44,7 +44,7 @@ It works like the Mac one: Spicetube opens from the Start menu in a Chrome windo
 2. Open `chrome://extensions` **in the Chrome profile you use for YouTube Music** and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the **Spicetube** folder. (From a copy of this repo, choose `extension`.)
 4. Click **Details** on Spicetube and turn on **Allow User Scripts**. Chrome needs this to run extensions from the store.
-5. Reload YouTube Music. **Marketplace** appears in the sidebar and under the flame icon.
+5. Reload YouTube Music. The flame button appears in the bottom left corner. Click it to open the **Marketplace**.
 
 To update, download the zip again, replace the files in the same folder, and click reload on Spicetube in `chrome://extensions`.
 
@@ -99,10 +99,11 @@ When a published file changes, people who have it see **Update** in the Marketpl
 
 Only publish code you may share. Community themes belong to their authors and are always loaded from their own GitHub repositories.
 
-## Community, updates, backup
+## Themes, updates, backup
 
-- **Community** lists GitHub repositories with the topic `spicetify-themes` (only their colors are used) plus the YouTube Music themes in `extension/community.json`. The list is kept for a day.
+- The **Themes** page (flame button, or **Themes** in the Marketplace) shows every theme with a small preview: Spicetube's own, the YouTube Music themes in `extension/community.json` and GitHub repositories with the topic `spicetify-themes` (only their colors are used). The GitHub list is kept for a day.
 - Items added from a link are checked for updates once a day. Nothing changes until you press **Update**.
+- **Accounts**: each YouTube Music account keeps its own theme, turned-on extensions and extension settings, and they change by themselves when you switch. A new account starts with the look you have. What is installed, files added from Terminal, bookmarks, stats and playlist folders are shared.
 - **Backup & reset** saves everything to one `.json` file. Ctrl+Shift+E resets Spicetube even if the page is broken.
 
 ## Playlists
@@ -112,7 +113,7 @@ Only publish code you may share. Community themes belong to their authors and ar
 
 ## Spotify Import
 
-Built in: open **Spotify Import** from the sidebar. Paste a public playlist or album link (first 100 songs), or choose a CSV from
+Built in: open **Spotify Import** from the flame button in the bottom left corner. Paste a public playlist or album link (first 100 songs), or choose a CSV from
 [exportify.net](https://exportify.net) for longer playlists, private ones and Liked Songs. No API keys are needed. Nothing is added until you press **Create playlist**.
 
 Search and scoring are ported from [spotify_to_ytmusic](https://github.com/sigma67/spotify_to_ytmusic) (MIT License, Copyright (c) 2022 sigma67).

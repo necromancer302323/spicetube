@@ -1,0 +1,59 @@
+/* NAME: Retro Desktop */
+/* TYPE: theme */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Grey bevelled buttons and boxy windows, like a computer from 1995. */
+/*
+[Classic]
+text = 111111
+subtext = 3f3f3f
+main = c0c0c0
+sidebar = b8b8b8
+player = c0c0c0
+card = d4d4d4
+button = 000080
+button-active = 1c5fa8
+tab-active = d4d4d4
+notification = d4d4d4
+[Teal Desk]
+text = 062626
+subtext = 24494a
+main = a9cccb
+sidebar = 9dc2c1
+player = a9cccb
+card = bfdcdb
+button = 00595a
+button-active = 7a2f00
+tab-active = bfdcdb
+notification = bfdcdb
+[Night Shift]
+text = ececec
+subtext = b8b8b8
+main = 2f2f36
+sidebar = 292930
+player = 2f2f36
+card = 42424c
+button = 8fb7ff
+button-active = ffd76a
+tab-active = 42424c
+notification = 42424c
+[Plum Office]
+text = 241627
+subtext = 52405a
+main = cdbdd0
+sidebar = c3b1c7
+player = cdbdd0
+card = dccfdf
+button = 5b1a6b
+button-active = 8a3a00
+tab-active = dccfdf
+notification = dccfdf
+*/
+html :not(svg, svg *, yt-icon, tp-yt-iron-icon) { font-family: Tahoma, "MS Sans Serif", Geneva, Verdana, sans-serif !important; }
+ytmusic-two-row-item-renderer:not([aspect-ratio="MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_CIRCLE"]) :is(.image-wrapper, ytmusic-thumbnail-renderer, img), :is(ytmusic-responsive-list-item-renderer .left-items, ytmusic-player-queue-item .thumbnail) img, :is(ytmusic-search-box .search-box, .spicetube-btn, .spicetube-app :is(input, select, button), ytmusic-navigation-button-renderer, ytmusic-navigation-button-renderer button, ytmusic-guide-entry-renderer tp-yt-paper-item, #song-image, #song-video, #thumbnail, #thumbnail img), :is(ytmusic-menu-popup-renderer, tp-yt-paper-listbox, .spicetube-menu, .spicetube-modal, .sm-card, .lyr:not(.full)) { border-radius: 0 !important; }
+:is(ytmusic-menu-popup-renderer, tp-yt-paper-listbox, .spicetube-menu, .spicetube-modal, .sm-card, .lyr:not(.full)), #guide-wrapper, ytmusic-navigation-button-renderer button, ytmusic-two-row-item-renderer .image-wrapper { box-shadow: inset 1px 1px rgba(255, 255, 255, .55), inset -1px -1px rgba(0, 0, 0, .55), inset 2px 2px rgba(255, 255, 255, .25), inset -2px -2px rgba(0, 0, 0, .22) !important; box-sizing: border-box; }
+ytmusic-two-row-item-renderer .image-wrapper { border: 4px solid var(--spice-card); outline: 1px solid rgba(0, 0, 0, .45); outline-offset: -1px; box-sizing: border-box; }
+html:not(.spb-fs) ytmusic-app-layout > :is(ytmusic-player-bar, ytmusic-miniplayer) { box-shadow: inset 0 1px rgba(255, 255, 255, .6), 0 -1px rgba(0, 0, 0, .5); }
+ytmusic-search-box .search-box { box-shadow: inset 1px 1px rgba(0, 0, 0, .55), inset -1px -1px rgba(255, 255, 255, .55) !important; border: 0 !important; }
+:is(ytmusic-carousel-shelf-basic-header-renderer, ytmusic-shelf-renderer) .title { font-size: 20px !important; font-weight: 700 !important; background: var(--spice-button); color: var(--spice-on-button) !important; padding: 3px 10px !important; }
+#guide-wrapper { border: 0 !important; }
+#nav-bar-divider, #guide-divider { display: none !important; }

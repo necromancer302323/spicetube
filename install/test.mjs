@@ -9,7 +9,7 @@ await sleep(8000);
 const out = JSON.parse(await run(`(async () => { const s = await Spicetube._call("state"), was = s.items.filter((i) => i.enabled).length;
   for (const i of s.items) if (i.type === "extension") await Spicetube._call("toggle", { id: i.id, on: true });
   const hello = await Spicetube._call("connect", { path: "nearby", query: { first: 1 } });
-  const l = Object.entries(Spicetube._loaded); return JSON.stringify({ title: document.title, version: s.version, items: s.items.length, was, ran: l.filter((x) => !x[1]).length, bad: l.filter((x) => x[1]), hello, side: [...document.querySelectorAll(".spicetube-guide-entry")].map((e) => e.textContent) }); })()`));
+  const l = Object.entries(Spicetube._loaded); return JSON.stringify({ title: document.title, version: s.version, items: s.items.length, was, ran: l.filter((x) => !x[1]).length, bad: l.filter((x) => x[1]), hello, menu: (document.querySelector(".spicetube-flame").click(), [...document.querySelectorAll(".spicetube-menu button")]).map((e) => e.textContent) }); })()`));
 console.log(out);
-if (out.items < 30 || out.bad.length || !out.side.includes("Spotify Import") || !out.hello.name || out.ran < +wanted) { console.error("FAILED"); process.exit(1); }
+if (out.items < 30 || out.bad.length || !out.menu.includes("Spotify Import") || !out.hello.name || out.ran < +wanted) { console.error("FAILED"); process.exit(1); }
 process.exit(0);

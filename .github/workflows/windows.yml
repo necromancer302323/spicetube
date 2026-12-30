@@ -43,10 +43,19 @@ jobs:
           Remove-Item Env:SPICETUBE_NO_SIGNIN; $env:SPICETUBE_CHROME_ARGS = ''
           function Mode { $c = (Get-CimInstance Win32_Process -Filter "name='chrome.exe'" | Where-Object { $_.CommandLine -like '*Local\Spicetube\Profile*' -and $_.CommandLine -notlike '*--type=*' }).CommandLine -join ' '; if ($c -like '*io-pipes*') { 'spicetube' } elseif ($c -like '*ServiceLogin*') { 'signin' } else { 'closed' } }
           Invoke-Item $lnk; Start-Sleep 20; $m = Mode; "waiting: $m"; if ($m -ne 'signin') { throw 'Did not wait for the sign-in' }
-          & 'C:\Program Files\Google\Chrome\Application\chrome.exe' "--user-data-dir=$env:LOCALAPPDATA\Spicetube\Profile" '--app=https://accounts.youtube.com/accounts/SetSID?ssdc=1&test=abcdefgh'
+          & 'C:\Program Files\Google\Chrome\Application\chrome.exe' "--user-data-dir=$env:LOCALAPPDATA\Spicetube\Profile" 'https://accounts.youtube.com/accounts/SetSID?ssdc=1&test=abcdefgh'
           for ($i = 0; $i -lt 45 -and (Mode) -ne 'spicetube'; $i++) { Start-Sleep 1 }; $m = Mode; "after signing in: $m, $i s"; if ($m -ne 'spicetube') { throw 'Did not go on after the sign-in' }
           Stop-Process -Name SpicetubeConnect -Force; Start-Sleep 4
           '== remove, as Settings > Apps does'
           $u = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SpicetubeConnect; "$($u.DisplayName): $($u.UninstallString)"
           $env:SPICETUBE_QUIET = 1; Start-Process "$env:LOCALAPPDATA\Spicetube Connect\SpicetubeConnect.exe" uninstall -Wait; Start-Sleep 5
           foreach ($p in "$env:LOCALAPPDATA\Spicetube", "$env:LOCALAPPDATA\Spicetube Connect", $lnk) { "$p left: $(Test-Path $p)"; if (Test-Path $p) { throw 'Not removed' } }
+      - name: The same in Edge
+        shell: powershell
+        env: { SPICETUBE_NO_SIGNIN: 1, SPICETUBE_NO_OPEN: 1, SPICETUBE_BROWSER: edge, SPICETUBE_CHROME_ARGS: --remote-debugging-port=9333 --mute-audio }
+        run: |
+          $ErrorActionPreference = 'Stop'; $env:SPICETUBE_ZIP = "$env:TEMP\s.zip"
+          Get-Content -Raw install\install.ps1 | Invoke-Expression
+          Invoke-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Spicetube.lnk"
+          node install/test.mjs 9333 1; if ($LASTEXITCODE) { throw 'Test failed' }
+          $n = @(Get-CimInstance Win32_Process -Filter "name='msedge.exe'" | Where-Object { $_.CommandLine -like '*Spicetube\Profile-edge*' }).Count; "Edge processes: $n"; if (-not $n) { throw 'Not running in Edge' }

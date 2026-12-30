@@ -1,0 +1,62 @@
+/* NAME: Neon */
+/* TYPE: theme */
+/* AUTHOR: Spicetube */
+/* DESCRIPTION: Glowing headlines, bright outlines and lit-up covers, like signs in a dark street. */
+/*
+[Pink]
+text = ffe9fb
+subtext = c79bc4
+main = 0b0512
+sidebar = 0e0717
+player = 0e0717
+card = 1f1030
+button = ff4fd8
+button-active = 5df2ff
+tab-active = 1f1030
+notification = 1f1030
+[Cyan]
+text = e4fbff
+subtext = 8fb9c6
+main = 040b12
+sidebar = 050e17
+player = 050e17
+card = 0c2030
+button = 28e7ff
+button-active = ff5fb0
+tab-active = 0c2030
+notification = 0c2030
+[Lime]
+text = f0ffe2
+subtext = a3bf8e
+main = 060b05
+sidebar = 080f07
+player = 080f07
+card = 15240f
+button = a6ff3d
+button-active = 3dffd0
+tab-active = 15240f
+notification = 15240f
+[Orange]
+text = fff0e2
+subtext = c9a288
+main = 100805
+sidebar = 140a06
+player = 140a06
+card = 2b170e
+button = ff8a2a
+button-active = ff3d7f
+tab-active = 2b170e
+notification = 2b170e
+*/
+:is(ytmusic-carousel-shelf-basic-header-renderer, ytmusic-shelf-renderer) .title { color: var(--spice-button) !important; text-shadow: 0 0 18px rgba(var(--spice-rgb-button), .65); overflow: visible !important; }
+ytmusic-two-row-item-renderer:not([aspect-ratio="MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_CIRCLE"]) :is(.image-wrapper, ytmusic-thumbnail-renderer, img) { border-radius: 10px !important; }
+ytmusic-carousel #items { padding: 4px !important; box-sizing: border-box; }
+ytmusic-two-row-item-renderer .image-wrapper { box-shadow: 0 0 0 1px rgba(var(--spice-rgb-button), .35); transition: box-shadow .2s; }
+ytmusic-two-row-item-renderer:hover .image-wrapper { box-shadow: 0 0 0 2px var(--spice-button), 0 0 26px rgba(var(--spice-rgb-button), .55); }
+ytmusic-search-box .search-box { border: 1px solid rgba(var(--spice-rgb-button), .5) !important; border-radius: 24px !important; }
+#guide-wrapper { border-right: 1px solid rgba(var(--spice-rgb-button), .3) !important; box-sizing: border-box; }
+html:not(.spb-fs) ytmusic-app-layout > :is(ytmusic-player-bar, ytmusic-miniplayer) { box-shadow: 0 -1px 0 rgba(var(--spice-rgb-button), .55), 0 -8px 30px rgba(var(--spice-rgb-button), .16); }
+:is(ytmusic-menu-popup-renderer, tp-yt-paper-listbox, .spicetube-menu, .spicetube-modal, .sm-card, .lyr:not(.full)) { box-shadow: 0 0 0 1px rgba(var(--spice-rgb-button), .4); border-radius: 12px !important; }
+ytmusic-guide-entry-renderer[active] tp-yt-paper-item { box-shadow: inset 0 0 0 1px rgba(var(--spice-rgb-button), .6); border-radius: 10px !important; }
+:is(ytmusic-app, #x) .ytmusicPlayerControlsPlayPauseButton button { box-shadow: 0 0 18px rgba(var(--spice-rgb-button), .7); }
+#nav-bar-divider { display: none !important; }

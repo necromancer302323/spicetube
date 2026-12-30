@@ -1,0 +1,25 @@
+/* Used while no theme is on. Only shapes, spacing and movement: the colors stay YouTube Music's own. */
+ytmusic-two-row-item-renderer:not([aspect-ratio="MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_CIRCLE"]) :is(.image-wrapper, ytmusic-thumbnail-renderer, img) { border-radius: 12px !important; }
+:is(ytmusic-responsive-list-item-renderer .left-items, ytmusic-player-queue-item .thumbnail) img { border-radius: 6px !important; }
+ytmusic-player-page :is(#song-image, #song-video, #player, #thumbnail, #thumbnail img) { border-radius: 16px !important; }
+ytmusic-search-box .search-box { border-radius: 24px !important; }
+ytmusic-guide-entry-renderer tp-yt-paper-item { border-radius: 12px !important; }
+:is(ytmusic-menu-popup-renderer, tp-yt-paper-listbox, .spicetube-menu) { border-radius: 14px !important; }
+:is(ytmusic-responsive-list-item-renderer, ytmusic-player-queue-item) { border-color: transparent !important; border-radius: 10px !important; transition: background .15s; }
+:is(ytmusic-responsive-list-item-renderer, ytmusic-player-queue-item):hover { background: rgba(var(--spice-rgb-text), .08) !important; }
+ytmusic-chip-cloud-chip-renderer a { border-radius: 18px !important; }
+#nav-bar-divider, #guide-divider { display: none !important; }
+#guide-wrapper, #mini-guide-background { border: 0 !important; }
+.sm-card { transition: background .15s; }
+.sm-card:hover { background: rgba(var(--spice-rgb-text), .1); }
+/* The same rise as the Marketplace cards. Only the first few on a page move, so long playlists stay quick. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.spicetube-lite) :is(ytmusic-two-row-item-renderer, ytmusic-responsive-list-item-renderer):nth-child(-n+12) { --from: translateY(8px); animation: spicetube-in .18s var(--spicetube-ease) backwards; animation-delay: calc(var(--n, 6) * 16ms); }
+  :is(ytmusic-two-row-item-renderer, ytmusic-responsive-list-item-renderer):nth-child(1) { --n: 0; }
+  :is(ytmusic-two-row-item-renderer, ytmusic-responsive-list-item-renderer):nth-child(2) { --n: 1; }
+  :is(ytmusic-two-row-item-renderer, ytmusic-responsive-list-item-renderer):nth-child(3) { --n: 2; }
+  :is(ytmusic-two-row-item-renderer, ytmusic-responsive-list-item-renderer):nth-child(4) { --n: 3; }
+  :is(ytmusic-two-row-item-renderer, ytmusic-responsive-list-item-renderer):nth-child(5) { --n: 4; }
+  html:not(.spicetube-lite) ytmusic-two-row-item-renderer .image-wrapper img { transition: transform .25s var(--spicetube-ease); }
+  html:not(.spicetube-lite) ytmusic-two-row-item-renderer:hover .image-wrapper img { transform: scale(1.04); }
+}
