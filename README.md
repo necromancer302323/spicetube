@@ -43,7 +43,7 @@ This is your own Firefox, so you stay signed in. The script holds the same code 
 curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s safari
 ```
 
-This sets up the Phone Sync helper, then opens each place below and waits for you. Safari only accepts add-ons and permissions from the person using it. By hand:
+This sets up the Phone Sync helper, puts the script into the Userscripts app, and opens each place where you have to click. Safari only accepts extensions and permissions from the person using it. Run it again to update; if macOS asks, let Terminal access data from other apps. By hand:
 
 1. Get [Userscripts](https://apps.apple.com/app/userscripts/id1463298887), a free app, from the App Store and open it once. Then tick it in Safari → Settings → Extensions.
 2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js), click the `</>` icon next to the address bar, and click the message to install.
