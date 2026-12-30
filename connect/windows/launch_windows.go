@@ -43,6 +43,19 @@ func signedIn(profile string) bool {
 	return signedInCookie.Match(b)
 }
 
+// The last step of a sign-in is this page, which signs in YouTube. Every visit has another address. Chrome writes its history every 10 seconds,
+// and unlike the cookies it can be read while Chrome runs.
+var signInPage = regexp.MustCompile(`https://accounts\.youtube\.com/accounts/SetSID\?[!-~]{8,}`)
+
+func signIns(profile string) map[string]bool {
+	b, _ := os.ReadFile(filepath.Join(profile, "Default", "History"))
+	found := map[string]bool{}
+	for _, url := range signInPage.FindAll(b, -1) {
+		found[string(url)] = true
+	}
+	return found
+}
+
 func launch() {
 	profile, chrome := filepath.Join(appDir(), "Profile"), chromePath()
 	if chrome == "" {
@@ -61,18 +74,35 @@ func launch() {
 	}
 	// Google doesn't allow signing in while an extension is loaded this way, so that happens first, in plain Chrome
 	if os.Getenv("SPICETUBE_NO_SIGNIN") == "" && !signedIn(profile) {
+		before := signIns(profile)
 		c := run("--app=https://accounts.google.com/ServiceLogin?service=youtube&continue=" + music)
 		if c.Start() == nil {
 			done := make(chan struct{})
 			go func() { c.Wait(); close(done) }()
-			time.Sleep(2 * time.Second)
-			say("Sign in to Google in the window that just opened. When you see YouTube Music, come back and click OK, and Spicetube starts.\n\nTo use it without signing in, just click OK.")
-			quiet("taskkill", "/PID", strconv.Itoa(c.Process.Pid)) // asks it to close, so it saves the sign-in
-			select {
-			case <-done:
-			case <-time.After(10 * time.Second):
-				quiet("taskkill", "/F", "/T", "/PID", strconv.Itoa(c.Process.Pid))
-				<-done
+			closed := func(wait time.Duration) bool {
+				select {
+				case <-done:
+					return true
+				case <-time.After(wait):
+					return false
+				}
+			}
+			// Goes on by itself after signing in. Closing that window starts Spicetube without signing in.
+			for !closed(time.Second) {
+				finished := false
+				for url := range signIns(profile) {
+					finished = finished || !before[url]
+				}
+				if !finished {
+					continue
+				}
+				closed(2 * time.Second)
+				quiet("taskkill", "/PID", strconv.Itoa(c.Process.Pid)) // asks it to close, so it saves the sign-in
+				if !closed(10 * time.Second) {
+					quiet("taskkill", "/F", "/T", "/PID", strconv.Itoa(c.Process.Pid))
+					<-done
+				}
+				break
 			}
 		}
 	}
