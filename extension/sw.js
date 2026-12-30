@@ -430,6 +430,7 @@ let queue = Promise.resolve();
 const SLOW = new Set(["connect", "community", "catalog", "kugou", "spotify", "checkUpdates"]); // only wait for the internet, so nothing should wait for them
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || sender.origin !== "https://music.youtube.com" || !Object.hasOwn(ops, msg.op)) return;
+  if (msg.op === "state") restartIfUpdated().catch(() => {});
   const work = async () => {
     const state = await load();
     if (msg.account && msg.account !== state.account && !SLOW.has(msg.op)) await switchTo(msg.account, state);
@@ -437,6 +438,15 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }, fail = (e) => reply({ error: e.message });
   if (SLOW.has(msg.op)) work().catch(fail); else queue = queue.then(work).catch(fail);
   return true;
+});
+
+// The install command updates by replacing the files. The browser goes on with the old ones until the extension restarts.
+async function restartIfUpdated() {
+  const there = JSON.parse((await readFile("manifest.json")) || "null")?.version;
+  if (there && there !== chrome.runtime.getManifest().version) chrome.runtime.reload();
+}
+chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
+  if (reason === "update" && previousVersion !== chrome.runtime.getManifest().version) for (const t of await chrome.tabs.query({ url: "https://music.youtube.com/*" })) chrome.tabs.reload(t.id);
 });
 
 chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: "https://music.youtube.com/" }));

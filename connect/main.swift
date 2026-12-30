@@ -29,7 +29,7 @@ func received(_ code: String) {
   opened = Date()
   log("Opening YouTube Music")
   let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh")
-  p.arguments = ["-c", "open -a Spicetube 2>/dev/null || open -a 'YouTube Music' || open -a 'Google Chrome' https://music.youtube.com/"]
+  p.arguments = ["-c", "open -a 'YouTube Music' 2>/dev/null || open -a 'Google Chrome' https://music.youtube.com/"]
   try? p.run()
 }
 /// Answers when there is a code, or after 20 seconds. Chrome stops the extension's worker after 30.

@@ -1,4 +1,4 @@
-# Installs and starts Spicetube on a real Windows computer
+# Installs Spicetube on a real Windows computer, the way people do
 name: Windows installer
 on:
   workflow_dispatch:
@@ -9,57 +9,34 @@ permissions:
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { browser: [chrome, edge] } }
+    env: { SPICETUBE_BROWSER: "${{ matrix.browser }}", SPICETUBE_NO_OPEN: 1, SPICETUBE_TEST: 1 }
     steps:
       - uses: actions/checkout@v4
       - name: Build
         shell: bash
         run: |
-          mkdir -p out && cp -R extension out/extension && cp -R store out/extension/bundled && cp install/icon.ico out/
+          mkdir -p out && cp -R extension out/extension && cp -R store out/extension/bundled
           node -e 'const fs=require("fs"),r="out/extension/";fs.writeFileSync(r+"index.json",JSON.stringify([...JSON.parse(fs.readFileSync(r+"index.json")),...fs.readdirSync(r+"bundled").map(f=>"bundled/"+f)]))'
           (cd connect/windows && go vet . && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o ../../out/SpicetubeConnect.exe .)
-      - name: Install, start, restart, update and remove (Windows PowerShell, as people use it)
+      - name: Install, update and remove (Windows PowerShell, as people use it)
         shell: powershell
-        env: { SPICETUBE_NO_SIGNIN: 1, SPICETUBE_NO_OPEN: 1, SPICETUBE_CHROME_ARGS: --remote-debugging-port=9333 --mute-audio }
         run: |
           $ErrorActionPreference = 'Stop'
           Compress-Archive out\* "$env:TEMP\s.zip"; $env:SPICETUBE_ZIP = "$env:TEMP\s.zip"
-          (Get-Item 'C:\Program Files\Google\Chrome\Application\chrome.exe').VersionInfo.ProductVersion
-          $shell = New-Object -ComObject WScript.Shell
-          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Spicetube.lnk"
-          function Mine { @(Get-CimInstance Win32_Process -Filter "name='chrome.exe'" | Where-Object { $_.CommandLine -like '*Local\Spicetube\Profile*' }).Count }
-          function Check($wanted) { Invoke-Item $lnk; node install/test.mjs 9333 $wanted; if ($LASTEXITCODE) { Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'chrome|Spicetube' } | Select-Object -First 5 CommandLine | Format-List; throw 'Test failed' } }
-          Get-Content -Raw install\install.ps1 | Invoke-Expression
-          "shortcut: $($shell.CreateShortcut($lnk).TargetPath) $($shell.CreateShortcut($lnk).Arguments)"
-          '== first start'; Check 1
-          '== opening it again uses the same Chrome'; Invoke-Item $lnk; Start-Sleep 4; "launchers: $(@(Get-Process SpicetubeConnect).Count) (expected 2)"
-          '== update while open, then start again: settings must be kept'; Get-Content -Raw install\install.ps1 | Invoke-Expression; "left open: $(Mine)"; if (Mine) { throw 'Chrome stayed open' }
-          Check 28
-          '== cookie file layout'; Stop-Process -Name SpicetubeConnect -Force; Start-Sleep 4
-          $raw = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$env:LOCALAPPDATA\Spicetube\Profile\Default\Network\Cookies"))
-          # signedIn() in launch_windows.go looks for SID in the same way. There is no signed-in account here, so this checks two other cookies.
-          foreach ($name in '_gcl_au', 'VISITOR_INFO1_LIVE') { $found = $raw -match "\.youtube\.com(https://youtube\.com)?${name}v[0-9]{2}"; "${name}: $found"; if (-not $found) { throw 'Chrome stores cookies differently now' } }
-          '== signing in: goes on by itself when the last page of a sign-in was visited'
-          Remove-Item Env:SPICETUBE_NO_SIGNIN; $env:SPICETUBE_CHROME_ARGS = ''
-          function Mode { $c = (Get-CimInstance Win32_Process -Filter "name='chrome.exe'" | Where-Object { $_.CommandLine -like '*Local\Spicetube\Profile*' -and $_.CommandLine -notlike '*--type=*' }).CommandLine -join ' '; if ($c -like '*io-pipes*') { 'spicetube' } elseif ($c -like '*ServiceLogin*') { 'signin' } else { 'closed' } }
-          Invoke-Item $lnk; Start-Sleep 20; $m = Mode; "waiting: $m"; if ($m -ne 'signin') { throw 'Did not wait for the sign-in' }
-          & 'C:\Program Files\Google\Chrome\Application\chrome.exe' "--user-data-dir=$env:LOCALAPPDATA\Spicetube\Profile" 'https://accounts.youtube.com/accounts/SetSID?ssdc=1&test=abcdefgh'
-          for ($i = 0; $i -lt 45 -and (Mode) -ne 'spicetube'; $i++) { Start-Sleep 1 }; $m = Mode; "after signing in: $m, $i s"; if ($m -ne 'spicetube') { throw 'Did not go on after the sign-in' }
-          Stop-Process -Name SpicetubeConnect -Force; Start-Sleep 4
+          $folder = "$env:LOCALAPPDATA\Spicetube\extension"; $path = '"path":"' + $folder.Replace('\', '\\') + '"'
+          $data = if ($env:SPICETUBE_BROWSER -eq 'edge') { "$env:LOCALAPPDATA\Microsoft\Edge\User Data" } else { "$env:LOCALAPPDATA\Google\Chrome\User Data" }
+          function Added { [bool](Get-ChildItem $data -Depth 1 -File -Filter '*Preferences' | Select-String -SimpleMatch $path -Quiet) }
+          '== install'; Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1 | Tee-Object -Variable said
+          if (-not (Added)) { throw 'The browser does not have Spicetube' }
+          "helper: $(@(Get-Process SpicetubeConnect).Count) (expected 1)"; if (-not (Get-Process SpicetubeConnect)) { throw 'No helper' }
+          '== update'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'is updated') { throw 'Did not see that it is there' }
           '== remove, as Settings > Apps does'
-          $u = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SpicetubeConnect; "$($u.DisplayName): $($u.UninstallString)"
           $env:SPICETUBE_QUIET = 1; Start-Process "$env:LOCALAPPDATA\Spicetube Connect\SpicetubeConnect.exe" uninstall -Wait; Start-Sleep 5
-          foreach ($p in "$env:LOCALAPPDATA\Spicetube", "$env:LOCALAPPDATA\Spicetube Connect", $lnk) { "$p left: $(Test-Path $p)"; if (Test-Path $p) { throw 'Not removed' } }
-      - name: The same in Edge
-        shell: powershell
-        env: { SPICETUBE_NO_SIGNIN: 1, SPICETUBE_NO_OPEN: 1, SPICETUBE_BROWSER: edge, SPICETUBE_CHROME_ARGS: --remote-debugging-port=9333 --mute-audio }
-        run: |
-          $ErrorActionPreference = 'Stop'; $env:SPICETUBE_ZIP = "$env:TEMP\s.zip"
-          Get-Content -Raw install\install.ps1 | Invoke-Expression
-          Invoke-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Spicetube.lnk"
-          node install/test.mjs 9333 1; if ($LASTEXITCODE) { throw 'Test failed' }
-          $n = @(Get-CimInstance Win32_Process -Filter "name='msedge.exe'" | Where-Object { $_.CommandLine -like '*Spicetube\Profile-edge*' }).Count; "Edge processes: $n"; if (-not $n) { throw 'Not running in Edge' }
+          foreach ($p in "$env:LOCALAPPDATA\Spicetube", "$env:LOCALAPPDATA\Spicetube Connect") { "$p left: $(Test-Path $p)"; if (Test-Path $p) { throw 'Not removed' } }
       - name: Firefox with Violentmonkey
+        if: matrix.browser == 'chrome'
         shell: bash
         run: |
           node install/userscript.mjs
@@ -67,6 +44,7 @@ jobs:
           curl -fsSL -o violentmonkey.xpi https://addons.mozilla.org/firefox/downloads/latest/violentmonkey/latest.xpi
           node install/firefox.test.mjs violentmonkey.xpi "C:\Program Files\Mozilla Firefox\firefox.exe"
       - name: The phone helper answers Spicetube, not websites
+        if: matrix.browser == 'chrome'
         shell: bash
         env: { SPICETUBE_QUIET: 1 }
         run: |
@@ -74,3 +52,12 @@ jobs:
           ask() { curl -s -o /dev/null -w '%{http_code}' -m 10 -X POST -d '' "$@" http://127.0.0.1:38521/hello || true; }
           a=$(ask -H 'X-Spicetube: 1'); b=$(ask -H 'Origin: chrome-extension://abc'); c=$(ask -H 'Origin: https://example.com'); d=$(ask -H 'Origin: https://example.com' -H 'X-Spicetube: 1'); e=$(ask)
           echo "Firefox $a, Chrome $b, website $c, website with the header $d, unknown $e"; [ "$a $b $c $d $e" = "200 200 403 403 403" ]
+      - name: Picture of the screen
+        if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd\screen.png")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "screen-${{ matrix.browser }}", path: screen.png, retention-days: 3 }

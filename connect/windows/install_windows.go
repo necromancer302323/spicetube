@@ -32,12 +32,22 @@ func say(text string) {
 	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x40040) // information, on top of other windows
 }
 
+func appDir() string { return filepath.Join(os.Getenv("LOCALAPPDATA"), "Spicetube") }
+
+func exists(path string) bool { _, err := os.Stat(path); return err == nil }
+
+// In the browser install.ps1 added Spicetube to
 func openMusic() {
-	if me, _ := os.Executable(); exists(filepath.Join(appDir(), "extension")) {
-		exec.Command(me, "open").Start()
-		return
+	chosen, _ := os.ReadFile(filepath.Join(appDir(), "browser"))
+	name := strings.TrimSpace(string(chosen))
+	switch name {
+	case "edge":
+		name = "msedge"
+	case "brave", "vivaldi", "opera":
+	default:
+		name = "chrome"
 	}
-	quiet("cmd", "/c", "start", "", "chrome", "https://music.youtube.com/")
+	quiet("cmd", "/c", "start", "", name, "https://music.youtube.com/")
 }
 
 // Opening the downloaded file installs it: it copies itself to a folder of its own, starts from there at every login, and can be removed in Settings > Apps.
@@ -46,10 +56,6 @@ func install() bool {
 	command := ""
 	if len(os.Args) > 1 {
 		command = os.Args[1]
-	}
-	if command == "open" {
-		launch()
-		return true
 	}
 	silent = os.Getenv("SPICETUBE_QUIET") != ""
 	me, _ := os.Executable()
@@ -61,14 +67,13 @@ func install() bool {
 	}
 	if command == "uninstall" {
 		stopOthers()
-		time.Sleep(2 * time.Second) // Chrome quits together with Spicetube
 		os.RemoveAll(appDir())
 		for _, link := range shortcuts() {
 			os.Remove(link)
 		}
 		quiet("reg", "delete", run, "/v", "SpicetubeConnect", "/f")
 		quiet("reg", "delete", apps, "/f")
-		say("Spicetube was removed. Your usual Chrome wasn't changed.")
+		say("Spicetube's files were removed. If it's still listed on your browser's extensions page, press Remove there.")
 		c := exec.Command("cmd")
 		c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CmdLine: `cmd /c ping -n 3 127.0.0.1 >nul & rmdir /s /q "` + dir + `"`} // this file can't be deleted while it runs
 		c.Dir = os.TempDir()
@@ -122,7 +127,7 @@ func copyFile(from, to string) error {
 	return out.Close()
 }
 
-// Made by ../../install/install.ps1
+// Made by older versions of ../../install/install.ps1
 func shortcuts() []string {
 	return []string{filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Spicetube.lnk")}
 }

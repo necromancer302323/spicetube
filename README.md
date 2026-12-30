@@ -18,14 +18,14 @@ You need Chrome 138 or newer.
 
 ### Mac, with one command
 
-Open **Terminal**, paste this and press Return. It installs Spicetube and the Phone Sync helper, with no Developer mode and no Chrome settings to change:
+Open **Terminal**, paste this and press Return:
 
 ```sh
 curl -fsSL https://spicetube-website.vercel.app/install.sh | bash
 ```
 
-Spicetube then opens in a browser tab: Chrome, Edge, Brave, Vivaldi or Opera. To choose, add for example `-s edge` to the end of the command (the website does that for you). It uses the browser you have but with separate settings, so your usual one isn't changed. The first time, it opens a tab to sign in to Google, because Google doesn't allow signing in once Spicetube is loaded this way.
-Run the same command to update. To remove everything, add ` -s uninstall` at the end. Code of your own (`.js`) still needs **Allow User Scripts**, so use the steps below for that.
+It downloads Spicetube, sets up the Phone Sync helper and opens the two places you need. Then you turn on **Developer mode** and drag the folder it shows onto the Extensions page. A browser only accepts an extension from outside its store from the person using it, so a script can't do those two on a Mac. YouTube Music then opens in your own browser, where you're already signed in.
+It works with Chrome, Edge, Brave, Vivaldi and Opera. To choose, add for example ` -s edge` to the end (the website does that for you). Run the same command to update: nothing to click then. Keep Developer mode on. To remove it, add ` -s uninstall`, then press **Remove** on the Extensions page.
 
 ### Firefox
 
@@ -43,10 +43,10 @@ Open **PowerShell** from the Start menu, paste this and press Enter:
 irm https://spicetube-website.vercel.app/install.ps1 | iex
 ```
 
-It works like the Mac one: Spicetube opens from the Start menu in a browser tab, with settings separate from your usual ones, after you sign in to Google once. Run the same command to update. To remove everything, use **Settings > Apps > Spicetube**. If Windows Firewall asks, allow private networks, which Phone Sync needs.
-`.github/workflows/windows.yml` tests installing, starting, updating and removing on Windows. Signing in and casting from a phone aren't covered.
+It does the same, and also turns on Developer mode and adds the folder for you while you watch. If that doesn't work on your computer, it shows the two steps. Run the same command to update. To remove it, use **Settings > Apps > Spicetube**, then **Remove** on the Extensions page. If Windows Firewall asks, allow private networks, which Phone Sync needs.
+`.github/workflows/windows.yml` tests this in Chrome and Edge. Casting from a phone isn't covered.
 
-### In your usual Chrome
+### By hand
 
 1. Download **Spicetube.zip** and unzip it (on Windows: right-click → **Extract All**). Move the **Spicetube** folder somewhere it can stay, because Chrome runs it from there.
 2. Open `chrome://extensions` **in the Chrome profile you use for YouTube Music** and turn on **Developer mode**.
@@ -99,7 +99,7 @@ A `.css` file with `/* TYPE: theme */` in its header is a full theme. Color sche
 
 ## The store
 
-`install/build.sh` builds `site/Spicetube-Mac.zip` and, with Go installed, `site/Spicetube-Windows.zip` for the one-command installers. Attach both to each release, and copy `install/install.sh` and `install/install.ps1` to the website.
+`install/build.sh` builds `site/Spicetube-Mac.zip` and, with Go installed, `site/Spicetube-Windows.zip` for the one-command installers (the extension with all store items inside, and Spicetube Connect). Attach both to each release, and copy `install/install.sh` and `install/install.ps1` to the website.
 
 Spicetube's own items are in `store/`, not in the extension. `./spicetube publish` uploads them to the Google Cloud Storage bucket named in `store.json` (run `gcloud auth login` first).
 Anyone can download from it; only the project's owner can change it. **Install** downloads one file into Chrome's storage and checks its SHA-256 against `catalog.json`, and **Remove** deletes it.
