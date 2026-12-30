@@ -29,7 +29,7 @@ SOFTWARE.
 (() => {
   const { h, Player, Queue, PopupModal, LocalStorage, addToQueue, removeFromQueue, showNotification } = Spicetube;
   const PHONE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 6h16V4H4a2 2 0 0 0-2 2v11H0v3h13v-3H4V6zm19 2h-6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1zm-1 9h-4v-7h4v7z"/></svg>';
-  const NAME = `Spicetube on ${{ macOS: "Mac", Windows: "Windows PC", "Chrome OS": "Chromebook" }[navigator.userAgentData?.platform] || "computer"}`, PLAYING = 1, PAUSED = 2, LOADING = 3;
+  const NAME = `Spicetube on ${{ macOS: "Mac", Windows: "Windows PC", "Chrome OS": "Chromebook" }[navigator.userAgentData?.platform] || (/^Mac/.test(navigator.platform) ? "Mac" : /^Win/.test(navigator.platform) ? "Windows PC" : "computer")}`, PLAYING = 1, PAUSED = 2, LOADING = 3;
   let off = false;
 
   // ---- What this computer is doing. Reads the player directly, because timers nearly stop while the window is hidden and silent.
@@ -358,7 +358,7 @@ SOFTWARE.
     });
     box.replaceChildren(...list, P(B(nearby ? "On another network: " : "First time: "), "in YouTube Music on your phone, tap Cast, then “Link with TV code” or “Add a device”, and enter this code:"), show,
       P(B("After that: "), "tap Cast and look for ", B(NAME), ". If it isn't there, use a new code."),
-      ...(nearby ? [] : [P("No place for a code on your phone? Install Spicetube Connect on this computer (Mac or Windows). Then phones on the same Wi-Fi find it without a code.")]),
+      ...(nearby || (/Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)) ? [] : [P("No place for a code on your phone? Install Spicetube Connect on this computer (Mac or Windows). Then phones on the same Wi-Fi find it without a code.")]),
       P("Keep YouTube Music open on this computer. The phone can be on the same Wi-Fi or any other network."));
   }
   const btn = new Spicetube.Playbar.Button("Phone Sync", PHONE, () => { draw(); PopupModal.display({ title: "Phone Sync", content: box }); });

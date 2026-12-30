@@ -41,7 +41,7 @@ This is your own Firefox, so you stay signed in. The script holds the same code 
 2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js), click the `</>` icon next to the address bar, and click the message to install.
 3. Open YouTube Music, click `</>` again, choose **Always Allow on This Website** and reload.
 
-No flame button? In Settings → Extensions → Userscripts → **Edit Websites**, set `music.youtube.com` to **Allow**. It's the same script as for Firefox.
+No flame button? In Settings → Extensions → Userscripts → **Edit Websites**, set `music.youtube.com` to **Allow**. It's the same script as for Firefox. Phone Sync works with a TV code; Spicetube Connect can't be reached from Safari.
 
 ### Windows, with one command
 

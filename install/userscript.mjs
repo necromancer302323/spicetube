@@ -50,12 +50,17 @@ function setup(FILES, VERSION, PAGE) {
       registerContentScripts: async ([{ js }]) => localStorage.setItem(EARLY, js[0]), unregisterContentScripts: async () => localStorage.removeItem(EARLY),
     },
     userScripts: { getScripts: () => [], async execute({ js }) { for (const { code } of js) await inject(code, "added.js"); return [{}]; } },
-    permissions: { contains: async () => true }, tabs: { create: async ({ url }) => open(url) }, action: { onClicked: { addListener() {} } },
+    // Safari only lets Userscripts reach the sites that were allowed, so not the phone helper
+    permissions: { contains: async ({ origins }) => !(GM.info?.scriptHandler === "Userscripts" && origins[0].startsWith("http://127.")) }, tabs: { create: async ({ url }) => open(url) }, action: { onClicked: { addListener() {} } },
   };
   // Only what sw.js needs from fetch. GM requests may go to other sites, which the page's own may not.
   const fetch = (to, { method = "GET", body, signal } = {}) => {
     const u = String(to), answer = (status, text) => ({ ok: status >= 200 && status < 300, status, text: async () => text, json: async () => JSON.parse(text) });
     if (u.startsWith(HERE)) return Promise.resolve(answer(u.slice(HERE.length) in FILES ? 200 : 404, FILES[u.slice(HERE.length)]));
+    if (u.endsWith("storage.googleapis.com/catalog.json")) return Promise.resolve(answer(200, '{"items":[]}')); // all store items are in this file already
+    // Phone Sync's service is on this site too, where Safari needs no permission for it
+    const lounge = "https://www.youtube.com/api/lounge/";
+    if (u.startsWith(lounge)) return window.fetch(`${location.origin}/api/lounge/${u.slice(lounge.length)}`, { method, body: body && String(body), headers: body ? { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" } : {}, credentials: "omit", signal }).then(async (r) => answer(r.status, await r.text())).catch((e) => { throw signal?.aborted ? signal.reason : e; }); // Safari calls a timeout an AbortError
     return new Promise((done, fail) => {
       signal?.addEventListener("abort", () => fail(signal.reason));
       const form = body instanceof URLSearchParams;
