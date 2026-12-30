@@ -143,6 +143,10 @@ Built in: open **Spotify Import** from the flame button in the bottom left corne
 Search and scoring are ported from [spotify_to_ytmusic](https://github.com/sigma67/spotify_to_ytmusic) (MIT License, Copyright (c) 2022 sigma67).
 The Spotify link reader uses the public embed page, so a change by Spotify can break it. CSV import doesn't depend on that.
 
+## Ad Blocker
+
+Part of the extension and on by default. It removes ads from the song data before the player reads it (`extension/custom/adBlock.js`, registered by `early` in `sw.js` so that it runs before the page's own scripts). If one gets through, it is muted and fast-forwarded. Turn it off in Marketplace → Installed, then reload YouTube Music. YouTube changes how ads work from time to time, so it may need updates.
+
 ## Phone Sync
 
 Control YouTube Music on any computer with Spicetube from the YouTube Music app on your iPhone or Android phone. Both show the same song, position, volume and queue. The music plays on the computer. It is part of the extension and on by default.

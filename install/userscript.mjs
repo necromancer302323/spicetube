@@ -49,7 +49,8 @@ function setup(FILES, VERSION, PAGE, BLUR) {
     document.documentElement.append(s); s.remove();
   };
   const EARLY = "spicetube-early"; // read before anything else, because GM storage answers too late for the ad blocker
-  if (localStorage.getItem(EARLY)) inject(FILES[localStorage.getItem(EARLY)] || "", localStorage.getItem(EARLY));
+  const first = localStorage.getItem(EARLY) ?? "custom/adBlock.js"; // on from the very first visit; "" = turned off
+  if (FILES[first]) inject(FILES[first], first);
   inject(BLUR, "blur.js");
   for (const f of PAGE) inject(FILES[f], f);
 
@@ -69,7 +70,7 @@ function setup(FILES, VERSION, PAGE, BLUR) {
     scripting: {
       async executeScript({ files }) { for (const f of files) await inject(FILES[f], f); },
       getRegisteredContentScripts: async () => (localStorage.getItem(EARLY) ? [{}] : []),
-      registerContentScripts: async ([{ js }]) => localStorage.setItem(EARLY, js[0]), unregisterContentScripts: async () => localStorage.removeItem(EARLY),
+      registerContentScripts: async ([{ js }]) => localStorage.setItem(EARLY, js[0]), unregisterContentScripts: async () => localStorage.setItem(EARLY, ""),
     },
     userScripts: { getScripts: () => [], async execute({ js }) { for (const { code } of js) await inject(code, "added.js"); return [{}]; } },
     // Safari only lets Userscripts reach the sites that were allowed, so not the phone helper

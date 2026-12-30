@@ -28,12 +28,12 @@
   .sm-card select{min-width:0;flex:0 1 auto;text-overflow:ellipsis}.sm-swatches{display:flex;gap:6px;flex:none}.sm-swatches i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(var(--spice-rgb-text),.2)}
   .sm-note{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-radius:10px;background:rgba(var(--spice-rgb-text),.1);margin-bottom:20px}
   .sm-err{color:#ff7a7a}.sm-form{display:flex;flex-direction:column;gap:12px;max-width:720px}.sm-form textarea{min-height:220px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-  /* The same red in every theme. A bubble spreads from where the mouse came in. */
-  .sm-danger{all:unset;position:relative;isolation:isolate;overflow:hidden;align-self:flex-start;cursor:pointer;margin-top:4px;padding:12px 26px;border-radius:24px;border:2px solid currentColor;color:var(--spice-text);font:700 16px Roboto,sans-serif;transition:color .2s,border-color .2s,background 0s}
-  .sm-danger::before{content:"";position:absolute;z-index:-1;left:var(--x,50%);top:var(--y,50%);width:600px;height:600px;margin:-300px;border-radius:50%;background:#f00;transform:scale(0);transition:transform .45s ease-out}
-  .sm-danger:is(:hover,:focus-visible){color:#fff;border-color:#f00;background:#f00;transition-delay:0s,0s,.4s}.sm-danger:is(:hover,:focus-visible)::before{transform:scale(1)}
+  /* The same red in every theme. A bubble grows from where the mouse comes in, and shrinks to where it leaves. It is a red copy on top that only shows inside a circle. */
+  .sm-danger{all:unset;position:relative;align-self:flex-start;cursor:pointer;margin-top:4px;padding:14px 28px;border-radius:24px;box-shadow:inset 0 0 0 2px var(--spice-text);color:var(--spice-text);font:700 16px Roboto,sans-serif}
+  .sm-danger::before{content:"Uninstall Spicetube…";content:"Uninstall Spicetube…" / "";position:absolute;inset:0;padding:inherit;border-radius:inherit;background:#f00;color:#fff;clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path var(--t,.55s) cubic-bezier(.4,0,.2,1)}
+  .sm-danger:is(.on,:focus-visible)::before{clip-path:circle(142% at var(--x,50%) var(--y,50%))}
   .sm-danger:focus-visible{outline:2px solid var(--spice-text);outline-offset:3px}
-  @media (prefers-reduced-motion:reduce){.sm-danger,.sm-danger::before{transition:none}}
+  @media (prefers-reduced-motion:reduce){.sm-danger::before{transition:none}}
   .sm-form h2{font-size:18px;margin:12px 0 0}.sm-form p{margin:0}
   .sm-end{display:flex;align-items:center;gap:8px;flex:none}.sm-gear{all:unset;cursor:pointer;display:inline-flex;padding:4px;border-radius:50%;color:var(--spice-subtext)}.sm-gear:hover{color:var(--spice-text);background:rgba(var(--spice-rgb-text),.12)}.sm-card a{color:inherit}`;
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.400 13a7.500 7.500 0 0 0 0-2l2.100-1.600a.5.5 0 0 0 .1-.7l-2-3.400a.5.5 0 0 0-.6-.2l-2.500 1a7.300 7.300 0 0 0-1.700-1l-.4-2.600a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.5l-.4 2.600a7.700 7.700 0 0 0-1.700 1l-2.500-1a.5.5 0 0 0-.6.2l-2 3.400a.5.5 0 0 0 .1.700L4.600 11a7.900 7.900 0 0 0 0 2l-2.100 1.600a.5.5 0 0 0-.1.700l2 3.400c.1.2.4.3.6.2l2.500-1a7.300 7.300 0 0 0 1.700 1l.4 2.600c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.5l.4-2.600a7.700 7.700 0 0 0 1.700-1l2.500 1c.2.1.5 0 .6-.2l2-3.400a.5.5 0 0 0-.1-.7zM12 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg>';
@@ -147,7 +147,7 @@
   }
   const ask = (title, text, label, fn, extra) => S.PopupModal.display({ title, content: h("div", {}, h("p", { style: { margin: "0 0 16px" } }, text), extra,
     h("div", { style: { display: "flex", gap: "8px", justifyContent: "flex-end" } }, h("button", { className: "sm-btn", onclick: () => S.PopupModal.hide() }, "Cancel"), h("button", { className: "sm-btn primary", onclick: () => { S.PopupModal.hide(); fn(); } }, label))) });
-  const wipe = () => Object.keys(saved()).forEach((k) => localStorage.removeItem(k));
+  const wipe = () => [...Object.keys(saved()), "spicetube-early"].forEach((k) => localStorage.removeItem(k)); // the last one is from install/userscript.mjs
   async function restore(f) {
     let file;
     try { file = JSON.parse(await f.text()); if (file?.spicetube !== 1 || !Array.isArray(file.added)) throw 0; } catch { return S.showNotification("This isn't a Spicetube backup file.", true, 6000); }
@@ -199,11 +199,16 @@
   function manage() {
     const file = h("input", { type: "file", accept: ".json", ariaLabel: "Backup file", onchange: () => { if (file.files[0]) restore(file.files[0]); file.value = ""; } });
     const btn = (label, fn) => h("button", { className: "sm-btn", style: { alignSelf: "flex-start" }, onclick: fn }, label);
+    const bubble = ({ type, currentTarget: b, clientX, clientY }) => {
+      const r = b.getBoundingClientRect(), set = (k, v) => b.style.setProperty(k, v);
+      set("--t", "0s"); set("--x", `${clientX - r.left}px`); set("--y", `${clientY - r.top}px`); // moves the circle's middle at once, and only its size is animated
+      getComputedStyle(b, "::before").clipPath; b.style.removeProperty("--t"); b.classList.toggle("on", type === "pointerenter");
+    };
     return h("div", { className: "sm-form" },
       h("h2", {}, "Backup"), h("p", {}, "Saves everything to one file: what you have installed, your theme, code you added, bookmarks, listening stats and extension settings. Use it to set up another computer."), btn("Save a backup", backup),
       h("h2", {}, "Restore"), h("p", {}, "Choose a backup file."), file,
       h("h2", {}, "Reset"), h("p", {}, "Start again if something breaks. If the page is too broken to get here, press Ctrl+Shift+E anywhere in YouTube Music."), btn("Reset…", reset),
-      h("h2", {}, "Uninstall"), h("p", {}, "Removes Spicetube and its phone helper from this computer. You'll be asked first."), h("button", { className: "sm-danger", onclick: uninstall, onpointerenter: (e) => { const b = e.currentTarget, r = b.getBoundingClientRect(); b.style.setProperty("--x", `${e.clientX - r.left}px`); b.style.setProperty("--y", `${e.clientY - r.top}px`); } }, "Uninstall Spicetube…"));
+      h("h2", {}, "Uninstall"), h("p", {}, "Removes Spicetube and its phone helper from this computer. You'll be asked first."), h("button", { className: "sm-danger", onclick: uninstall, onpointerenter: bubble, onpointerleave: bubble }, "Uninstall Spicetube…"));
   }
 
   const swatches = (colors) => h("div", { className: "sm-swatches" }, ["main", "card", "text", "button"].map((k) => h("i", { style: { background: `#${colors[k] || "000"}` } })));
@@ -249,21 +254,22 @@
     if (!root?.isConnected || !data) return;
     const tabs = { browse: "Browse", installed: `Installed (${data.items.filter((i) => i.installed).length})`, add: "Add your own", manage: "Backup & reset" };
     const lists = tab !== "add" && tab !== "manage", news = data.updates.length;
+    if (tab === "browse" && kind === "theme") kind = ""; // those are on the Themes page
     const q = query.toLowerCase();
-    const list = [...data.items].sort((a, b) => rank(a) - rank(b)).filter((i) => (tab !== "installed" || i.installed) && (!kind || i.type === kind) && `${i.name} ${i.author} ${i.description || ""}`.toLowerCase().includes(q));
+    const list = [...data.items].sort((a, b) => rank(a) - rank(b)).filter((i) => (tab === "installed" ? i.installed : i.type !== "theme") && (!kind || i.type === kind) && `${i.name} ${i.author} ${i.description || ""}`.toLowerCase().includes(q));
     const needs = !data.canRunUserCode && (tab === "add" || Object.values(S._loaded).includes("needs-permission"));
     const search = h("input", { type: "search", placeholder: "Search", value: query, ariaLabel: "Search", oninput: (e) => { query = e.target.value; render(); root.querySelector("input[type=search]")?.focus(); } });
     const scroll = root.scrollTop;
     root.replaceChildren(h("div", { className: "sm" },
       h("div", { className: "sm-head" }, h("h1", {}, "Marketplace"), h("button", { className: "sm-btn primary", onclick: () => S.CustomApp.open("themes") }, "Themes"), lists && search),
       h("div", { className: "sm-tabs" }, Object.entries(tabs).map(([k, v]) => h("button", { className: k === tab ? "on" : "", onclick: () => { tab = k; render(true); } }, v)),
-        lists && h("select", { ariaLabel: "Show", style: { marginLeft: "auto" }, onchange: (e) => { kind = e.target.value; render(); } }, [["", "Everything"], ...Object.entries(KINDS).map(([k, v]) => [k, v[0]])].map(([k, v]) => h("option", { value: k, selected: k === kind }, v)))),
+        lists && h("select", { ariaLabel: "Show", style: { marginLeft: "auto" }, onchange: (e) => { kind = e.target.value; render(); } }, [["", "Everything"], ...Object.entries(KINDS).filter(([k]) => tab === "installed" || k !== "theme").map(([k, v]) => [k, v[0]])].map(([k, v]) => h("option", { value: k, selected: k === kind }, v)))),
       data.storeError && lists && h("div", { className: "sm-note" }, data.storeError, h("button", { className: "sm-btn primary", onclick: (e) => { e.target.setAttribute("disabled", ""); act("state"); } }, "Try again")),
       dirty && h("div", { className: "sm-note" }, "Reload YouTube Music to finish turning off, removing or updating an extension.", h("button", { className: "sm-btn primary", onclick: () => location.reload() }, "Reload")),
       needs && h("div", { className: "sm-note" }, `One step left: extensions only run after you turn on “Allow User Scripts” for Spicetube in Chrome. Then come back here and press ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+R.`, h("button", { className: "sm-btn primary", onclick: () => S._call("openSettings") }, "Open settings")),
       news > 0 && lists && h("div", { className: "sm-note" }, `${news} update${news > 1 ? "s" : ""} available.`, h("button", { className: "sm-btn primary", onclick: (e) => { e.target.setAttribute("disabled", ""); updateAll(); } }, "Update all")),
       tab === "installed" && !news && data.items.some((i) => i.installed && i.source !== "cli") && h("p", { style: { margin: "0 0 16px" } }, h("button", { className: "sm-btn", onclick: checkNow }, "Check for updates")),
-      tab === "add" ? addForm() : tab === "manage" ? manage() : list.length ? h("div", { className: "sm-grid" }, list.map(card)) : h("p", {}, query || kind ? "Nothing matches." : "Nothing installed yet. Pick something in Browse.")));
+      tab === "add" ? addForm() : tab === "manage" ? manage() : list.length ? h("div", { className: "sm-grid" }, list.map(card)) : h("p", {}, query || kind ? `Nothing matches.${tab === "browse" ? " Looking for a theme? Press Themes at the top." : ""}` : "Nothing installed yet. Pick something in Browse.")));
     root.scrollTop = scroll;
     if (enter === true) root.querySelectorAll(".sm-card").forEach((c, i) => { c.style.animation = `spicetube-in .18s ${Math.min(i, 20) * 16}ms var(--spicetube-ease) backwards`; c.style.setProperty("--from", "translateY(8px)"); });
   }
