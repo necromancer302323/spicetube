@@ -28,9 +28,14 @@
   .sm-card select{min-width:0;flex:0 1 auto;text-overflow:ellipsis}.sm-swatches{display:flex;gap:6px;flex:none}.sm-swatches i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(var(--spice-rgb-text),.2)}
   .sm-note{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-radius:10px;background:rgba(var(--spice-rgb-text),.1);margin-bottom:20px}
   .sm-err{color:#ff7a7a}.sm-form{display:flex;flex-direction:column;gap:12px;max-width:720px}.sm-form textarea{min-height:220px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  /* The same red in every theme. A bubble spreads from where the mouse came in. */
+  .sm-danger{all:unset;position:relative;isolation:isolate;overflow:hidden;align-self:flex-start;cursor:pointer;margin-top:4px;padding:12px 26px;border-radius:24px;border:2px solid currentColor;color:var(--spice-text);font:700 16px Roboto,sans-serif;transition:color .2s,border-color .2s,background 0s}
+  .sm-danger::before{content:"";position:absolute;z-index:-1;left:var(--x,50%);top:var(--y,50%);width:600px;height:600px;margin:-300px;border-radius:50%;background:#f00;transform:scale(0);transition:transform .45s ease-out}
+  .sm-danger:is(:hover,:focus-visible){color:#fff;border-color:#f00;background:#f00;transition-delay:0s,0s,.4s}.sm-danger:is(:hover,:focus-visible)::before{transform:scale(1)}
+  .sm-danger:focus-visible{outline:2px solid var(--spice-text);outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){.sm-danger,.sm-danger::before{transition:none}}
   .sm-form h2{font-size:18px;margin:12px 0 0}.sm-form p{margin:0}
-  .sm-end{display:flex;align-items:center;gap:8px;flex:none}.sm-gear{all:unset;cursor:pointer;display:inline-flex;padding:4px;border-radius:50%;color:var(--spice-subtext)}.sm-gear:hover{color:var(--spice-text);background:rgba(var(--spice-rgb-text),.12)}.sm-card a{color:inherit}
-  .sm-quiet{all:unset;cursor:pointer;align-self:flex-start;margin-top:48px;font-size:12px;color:var(--spice-subtext)}.sm-quiet:is(:hover,:focus-visible){text-decoration:underline}`;
+  .sm-end{display:flex;align-items:center;gap:8px;flex:none}.sm-gear{all:unset;cursor:pointer;display:inline-flex;padding:4px;border-radius:50%;color:var(--spice-subtext)}.sm-gear:hover{color:var(--spice-text);background:rgba(var(--spice-rgb-text),.12)}.sm-card a{color:inherit}`;
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.400 13a7.500 7.500 0 0 0 0-2l2.100-1.600a.5.5 0 0 0 .1-.7l-2-3.400a.5.5 0 0 0-.6-.2l-2.500 1a7.300 7.300 0 0 0-1.700-1l-.4-2.600a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.5l-.4 2.600a7.700 7.700 0 0 0-1.700 1l-2.500-1a.5.5 0 0 0-.6.2l-2 3.400a.5.5 0 0 0 .1.700L4.600 11a7.900 7.900 0 0 0 0 2l-2.100 1.600a.5.5 0 0 0-.1.700l2 3.400c.1.2.4.3.6.2l2.500-1a7.300 7.300 0 0 0 1.700 1l.4 2.600c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.5l.4-2.600a7.700 7.700 0 0 0 1.700-1l2.500 1c.2.1.5 0 .6-.2l2-3.400a.5.5 0 0 0-.1-.7zM12 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg>';
 
   const act = async (op, args) => {
@@ -198,7 +203,7 @@
       h("h2", {}, "Backup"), h("p", {}, "Saves everything to one file: what you have installed, your theme, code you added, bookmarks, listening stats and extension settings. Use it to set up another computer."), btn("Save a backup", backup),
       h("h2", {}, "Restore"), h("p", {}, "Choose a backup file."), file,
       h("h2", {}, "Reset"), h("p", {}, "Start again if something breaks. If the page is too broken to get here, press Ctrl+Shift+E anywhere in YouTube Music."), btn("Reset…", reset),
-      h("button", { className: "sm-quiet", onclick: uninstall }, "Uninstall Spicetube…"));
+      h("h2", {}, "Uninstall"), h("p", {}, "Removes Spicetube and its phone helper from this computer. You'll be asked first."), h("button", { className: "sm-danger", onclick: uninstall, onpointerenter: (e) => { const b = e.currentTarget, r = b.getBoundingClientRect(); b.style.setProperty("--x", `${e.clientX - r.left}px`); b.style.setProperty("--y", `${e.clientY - r.top}px`); } }, "Uninstall Spicetube…"));
   }
 
   const swatches = (colors) => h("div", { className: "sm-swatches" }, ["main", "card", "text", "button"].map((k) => h("i", { style: { background: `#${colors[k] || "000"}` } })));
