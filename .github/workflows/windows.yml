@@ -9,8 +9,8 @@ permissions:
 jobs:
   test:
     runs-on: windows-latest
-    timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { browser: [chrome, edge] } }
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { browser: [chrome, edge, windows] } }
     env: { SPICETUBE_BROWSER: "${{ matrix.browser }}", SPICETUBE_NO_OPEN: 1, SPICETUBE_TEST: 1 }
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +20,18 @@ jobs:
           mkdir -p out && cp -R extension out/extension && cp -R store out/extension/bundled
           node -e 'const fs=require("fs"),r="out/extension/";fs.writeFileSync(r+"index.json",JSON.stringify([...JSON.parse(fs.readFileSync(r+"index.json")),...fs.readdirSync(r+"bundled").map(f=>"bundled/"+f)]))'
           (cd connect/windows && go vet . && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o ../../out/SpicetubeConnect.exe .)
+      - name: The Download button, with its windows
+        if: matrix.browser == 'windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'; choco install brave opera -y --no-progress --ignore-checksums | Select-Object -Last 8; $ErrorActionPreference = 'Stop'; $global:LASTEXITCODE = 0
+          Compress-Archive out\* "$env:TEMP\s.zip"; $env:SPICETUBE_BROWSER = ''; $env:SPICETUBE_INSTALL = 'http://127.0.0.1:8000/install.ps1'
+          $web = Start-Process python '-m http.server 8000 --bind 127.0.0.1 --directory install' -PassThru; Start-Sleep 3
+          '== no internet'; $env:SPICETUBE_ZIP = 'C:\nowhere.zip'; install\windows-gui.test.ps1 @('Chrome', 'Firefox') "couldn't be added to Chrome"
+          '== five browsers'; $env:SPICETUBE_ZIP = "$env:TEMP\s.zip"; install\windows-gui.test.ps1 @('Chrome', 'Brave', 'Opera', 'Firefox', 'Edge') 'Spicetube is ready.*Added to: Chrome.*Firefox.*Skipped: .*Edge'
+          '== again'; install\windows-gui.test.ps1 @('Chrome', 'Firefox') 'Added to: Chrome, Firefox\.'
       - name: Install, update and remove (Windows PowerShell, as people use it)
+        if: matrix.browser != 'windows'
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -29,8 +40,6 @@ jobs:
           $data = if ($env:SPICETUBE_BROWSER -eq 'edge') { "$env:LOCALAPPDATA\Microsoft\Edge\User Data" } else { "$env:LOCALAPPDATA\Google\Chrome\User Data" }
           function Added { [bool](Get-ChildItem $data -Depth 1 -File -Filter '*Preferences' | Select-String -SimpleMatch $path) }
           '== Firefox'; $was = $env:SPICETUBE_BROWSER; $env:SPICETUBE_BROWSER = 'firefox'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'Violentmonkey' -or "$said" -notmatch 'Done\.') { throw 'Firefox steps missing' }; if (-not (Test-Path $folder)) { throw 'Firefox should bring the shared folder' }
-          '== the Download button'; $env:SPICETUBE_BROWSER = ''; Copy-Item install\Install-Spicetube.cmd "$env:TEMP\Install-Spicetube-firefox (1).cmd"
-          $said = '' | & cmd /c "`"$env:TEMP\Install-Spicetube-firefox (1).cmd`"" 2>&1; $said; if ("$said" -notmatch 'will use Firefox' -or "$said" -notmatch 'nothing to download|Done\.') { throw 'The downloaded file did not work' }
           $env:SPICETUBE_BROWSER = $was
           '== install'; Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1 | Tee-Object -Variable said
           if ($env:SPICETUBE_BROWSER -eq 'edge') { if ("$said" -notmatch 'nothing to download') { throw 'Downloaded again for a second browser' }; if ("$said" -notmatch 'Drag the folder') { throw 'Did not show the steps' }; return } # those are for a person
@@ -74,4 +83,4 @@ jobs:
           $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd\screen.png")
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "screen-${{ matrix.browser }}", path: screen.png, retention-days: 3 }
+        with: { name: "screen-${{ matrix.browser }}", path: "screen.png\nshots/", retention-days: 3 }

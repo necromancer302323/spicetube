@@ -18,7 +18,7 @@ You need Chrome 138 or newer.
 
 ### With the installer
 
-Press Download on [the website](https://spicetube-website.vercel.app/#install) and open the file. It does the same as the commands below, with windows instead of text. It isn't signed, so the first time macOS wants you to press **Open Anyway** in System Settings > Privacy & Security. The Mac app is `install/app.applescript`, the Windows file `install/Install-Spicetube.cmd`.
+Press Download on [the website](https://spicetube-website.vercel.app/#install) and open the file. It lists the browsers on your computer: tick one or more, and it goes through them with a small window for each step. It does the same as the commands below. It isn't signed, so the first time macOS wants you to press **Open Anyway** in System Settings > Privacy & Security. The Mac app is `install/app.applescript`, the Windows file `install/Install-Spicetube.cmd`.
 
 ### Mac, with one command
 
