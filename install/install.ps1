@@ -99,6 +99,8 @@
           for ($i = 0; $i -lt $seconds * 4; $i++) {
             $e = $in.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::$property), $value)); if ($e) { return $e }; Start-Sleep -Milliseconds 250 }
           throw "$value not found" }
+        # Brave wraps its switch and buttons, so the part that can be pressed may be inside the one with the name
+        $inside = { param($e, $property) $x = $e.FindFirst('Subtree', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::$property), $true)); if (-not $x) { throw "$($e.Current.AutomationId) can't be pressed" }; $x }
         Start-Process $exe '--no-first-run --new-window about:blank'
         $process = [IO.Path]::GetFileNameWithoutExtension($exe)
         $front = { try { [Windows.Automation.AutomationElement]::FocusedElement.Current.ProcessId } catch { 0 } }
@@ -108,10 +110,10 @@
         [Windows.Forms.SendKeys]::SendWait('^l'); [Windows.Forms.SendKeys]::SendWait("$extensions{ENTER}"); Start-Sleep 2
         $id = & $front
         $window = $root.FindAll('Children', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $id)) | Select-Object -First 1
-        $switch = & $get $window AutomationIdProperty devMode 15
+        $switch = & $inside (& $get $window AutomationIdProperty devMode 15) IsTogglePatternAvailableProperty
         $toggle = $switch.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
         if ($toggle.Current.ToggleState -ne 'On') { $toggle.Toggle(); Start-Sleep 1 }
-        (& $get $window AutomationIdProperty loadUnpacked).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        (& $inside (& $get $window AutomationIdProperty loadUnpacked) IsInvokePatternAvailableProperty).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
         $dialog = & $get $window ClassNameProperty '#32770'
         $null = $win::SendMessage((& $get $dialog AutomationIdProperty '1152').Current.NativeWindowHandle, 0xC, 0, $folder) # WM_SETTEXT
         $null = $win::SendMessage((& $get $dialog AutomationIdProperty '1').Current.NativeWindowHandle, 0xF5, 0, $null) # BM_CLICK
