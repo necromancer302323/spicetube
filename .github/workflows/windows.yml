@@ -29,7 +29,7 @@ jobs:
           $web = Start-Process python '-m http.server 8000 --bind 127.0.0.1 --directory install' -PassThru; Start-Sleep 3
           '== no internet'; $env:SPICETUBE_ZIP = 'C:\nowhere.zip'; install\windows-gui.test.ps1 @('Chrome', 'Firefox') "couldn't be added to Chrome"
           '== five browsers'; $env:SPICETUBE_ZIP = "$env:TEMP\s.zip"; install\windows-gui.test.ps1 @('Chrome', 'Brave', 'Opera', 'Firefox', 'Edge') 'Spicetube is ready.*Added to: Chrome.*Firefox.*Skipped: .*Edge'
-          '== again'; install\windows-gui.test.ps1 @('Chrome', 'Firefox') 'Added to: Chrome, Firefox\.'
+          '== again'; install\windows-gui.test.ps1 @('Chrome', 'Brave', 'Firefox') 'Added to: Chrome.*Firefox\.'
       - name: Install, update and remove (Windows PowerShell, as people use it)
         if: matrix.browser != 'windows'
         shell: powershell

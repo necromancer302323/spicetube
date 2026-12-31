@@ -119,7 +119,7 @@
         if (-not (& $added)) { throw 'no answer' }
       } catch {
         if ($_.Exception.Message -eq 'skipped') { throw }
-        if ($env:SPICETUBE_TEST) { Write-Host "Not automatic: $($_.Exception.Message)" }
+        if ($env:SPICETUBE_TEST) { Write-Host "Not automatic: $($_.Exception.Message)"; Add-Content "$env:TEMP\spicetube-test.txt" "$name not automatic: $($_.Exception.Message)" }
         $corner = if ($browser -eq 'edge') { 'in the menu on the left' } else { 'in the top right corner' }
         if ($gui) { # one thing at a time, so the folder doesn't cover the switch
           Start-Process $exe
