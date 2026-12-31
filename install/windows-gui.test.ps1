@@ -2,6 +2,7 @@
 param($tick, $expect)
 $ErrorActionPreference = 'Stop'; Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 New-Item -ItemType Directory -Force shots | Out-Null
+$win = Add-Type -PassThru -Namespace Spicetube -Name Press -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, int message, IntPtr w, IntPtr l);'
 $A = [Windows.Automation.AutomationElement]; $root = $A::RootElement; $all = [Windows.Automation.Condition]::TrueCondition
 $cmd = Start-Process cmd "/c `"$pwd\install\Install-Spicetube.cmd`"" -PassThru; $null = $cmd.Handle; $last = ''; $seen = @(); $dragged = $false
 for ($i = 0; $i -lt 500 -and -not $cmd.HasExited; $i++) {
@@ -13,9 +14,12 @@ for ($i = 0; $i -lt 500 -and -not $cmd.HasExited; $i++) {
     if ($said -eq $last) { continue }
     $last = $said; $seen += $said; "WINDOW $said"; Start-Sleep -Milliseconds 500
     $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $p = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($p).CopyFromScreen(0, 0, 0, 0, $p.Size); $p.Save("$pwd\shots\$($tick.Count)-$($seen.Count).png")
-    foreach ($e in $parts) { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.CheckBox') { $t = $e.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); if (($t.Current.ToggleState -eq 'On') -ne ($e.Current.Name -in $tick)) { $t.Toggle() } } }
+    if ($seen.Count -gt 40) { break }
+    $buttons = @($parts | Where-Object { $_.Current.ClassName -like '*BUTTON*' })
+    $press = { param($e) $null = $win::PostMessage($e.Current.NativeWindowHandle, 0xF5, 0, 0); Start-Sleep -Milliseconds 200 } # BM_CLICK
+    if ($said -match 'Where do you want') { $first = $true; foreach ($e in $buttons) { if ($e.Current.Name -notin 'Install', 'Cancel') { if ($first -ne ($e.Current.Name -in $tick)) { & $press $e }; $first = $false } } } # only the first starts ticked
     $want = if ($said -match 'Step 2 of 2') { 'Skip' } else { 'Install', 'Start', 'Next', 'OK' } # a robot can't drag
-    ($parts | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.Name -in $want } | Select-Object -First 1).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    & $press ($buttons | Where-Object { $_.Current.Name -in $want } | Select-Object -First 1)
   } catch { "  ($($_.Exception.Message))"; $last = '' } # the window closed while it looked
 }
 if (-not $cmd.HasExited) { throw 'It never finished' }
