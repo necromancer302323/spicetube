@@ -40,7 +40,7 @@
       h("div", { className: "tm-main" },
         h("div", { className: "tm-chips" }, ["Relax", "Workout", "Energize", "Focus"].map((x, n) => h("span", { className: n ? "" : "on" }, x))),
         h("h4", {}, "Listen again"), h("div", { className: "tm-row" }, [["Midnight Drive", "Nova Lane"], ["Paper Planes", "The Harbors"], ["Slow Motion", "June West"], ["Golden Hour", "Atlas & I"], ["Low Tide", "Marlowe"]].map(item)),
-        h("h4", {}, "Quick picks"), h("div", { className: "tm-list" }, [["Afterglow", "Nova Lane"], ["Static Hearts", "Vera Moon"], ["Long Way Home", "The Harbors"], ["Satellites", "Kite Club"]].map(([a, b], n) => h("div", {}, cover(n + 2), h("p", {}, h("b", {}, a), h("span", {}, b)))))),
+        h("h4", { className: "tm-list-h" }, "Quick picks"), h("div", { className: "tm-list" }, [["Afterglow", "Nova Lane"], ["Static Hearts", "Vera Moon"], ["Long Way Home", "The Harbors"], ["Satellites", "Kite Club"]].map(([a, b], n) => h("div", {}, cover(n + 2), h("p", {}, h("b", {}, a), h("span", {}, b)))))),
       h("div", { className: "tm-bar" }, h("u"), h("em", {}, "⏮"), h("em", { className: "go" }, "▶"), h("em", {}, "⏭"), cover(0), h("p", {}, h("b", {}, "Midnight Drive"), h("span", {}, "Nova Lane")))));
   }
 
@@ -61,10 +61,12 @@
       if (!c.schemes) return [entry({ ...more, key: c.url, colors: c.colors || c.palette || {}, name, group: c.colors ? "" : "Full themes", about: c.colors ? "Changes the colors. The layout stays the same." : `${c.description} The picture only shows its colors.` })];
       return Object.entries(c.schemes).filter(([, colors]) => fresh(colors)).map(([scheme, colors], _, left) => entry({ ...more, key: `${c.url}|${scheme}`, scheme, colors, name: left.length > 1 ? `${name}: ${M.title(scheme).replace(/^./, (x) => x.toUpperCase())}` : name, about: "Changes the colors. The layout stays the same." }));
     });
-    const order = ["Added by you", "Full themes", "Dark colors", "Light colors"];
+    const order = Object.keys(GROUPS);
     all = [...own, ...shared].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group)); // keeps the order within a group
     byKey = new Map(all.map((t) => [t.key, t]));
   }
+  const GROUPS = { "Added by you": "", "Full themes": "Change the layout, the shapes and the colors", "Dark colors": "Keep the layout and change the colors", "Light colors": "Keep the layout and change the colors" };
+  const grouped = () => items.flatMap((t, i) => (t.group === items[i - 1]?.group ? [small(t)] : [h("h2", { className: "tm-group" }, t.group, GROUPS[t.group] && h("small", {}, GROUPS[t.group])), small(t)]));
   const FILTERS = { all: ["All", () => true], looks: ["Full themes", (t) => t.group === "Full themes"], dark: ["Dark", (t) => !t.light], light: ["Light", (t) => t.light] };
   const shown = () => all.filter((t) => FILTERS[filter][1](t) && `${t.name} ${t.by} ${t.group} ${t.light ? "light" : "dark"} ${t.hues}`.toLowerCase().includes(query.trim().toLowerCase()));
   function isOn(t) {
@@ -102,10 +104,14 @@
   .tm-head{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:20px 0 14px;background:var(--spice-main,#030303)}
   .tm-head h1{font-size:32px;line-height:1.2;font-weight:700;margin:0}.tm-head input{margin-left:auto;width:min(260px,100%);box-sizing:border-box;background:rgba(var(--spice-rgb-text),.08);color:var(--spice-text);border:1px solid rgba(var(--spice-rgb-text),.15);border-radius:20px;padding:10px 16px;font:14px Roboto,sans-serif}
   .tm-head .sm-tabs{margin:0;width:100%;flex-wrap:wrap}
-  .tm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px 18px;padding-top:4px}
-  .tm-card{content-visibility:auto;contain-intrinsic-size:auto 230px;min-width:0;padding:3px}
+  .tm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 40px;padding-top:12px;max-width:1720px}
+  .tm-group{grid-column:1/-1;margin:20px 3px -22px;font-size:22px;line-height:1.3;font-weight:700}.tm-group:first-child{margin-top:0}.tm-group small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--spice-subtext)}
+  .tm-card{content-visibility:auto;contain-intrinsic-size:auto 330px;min-width:0;padding:3px}
   .tm-see{all:unset;display:block;cursor:pointer;width:100%;border-radius:12px}.tm-see .tm-pic{transition:box-shadow .15s}.tm-see:hover .tm-pic{box-shadow:0 0 0 2px var(--spice-text)}
-  .tm-card .sm-row{padding:10px 2px 0}.tm-card h3{margin:0;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tm-card .sm-row{padding:16px 2px 0}.tm-card .sm-btn.primary{background:rgba(var(--spice-rgb-text),.1);color:var(--spice-text)}.tm-card:is(:hover,:focus-within) .sm-btn.primary{background:var(--spice-text);color:var(--spice-on-text,var(--spice-main))}
+  /* Small pictures leave out the fine print and draw the rest larger, so what differs between themes is easy to see */
+  .tm-card .tm-app{font-size:2.15cqw;grid-template-columns:11.500em minmax(0,1fr)}.tm-card :is(.tm-chips,.tm-list,.tm-list-h,.tm-item :is(b,span),.tm-side hr,.tm-side hr~div){display:none}.tm-card .tm-main{padding-top:.4em}.tm-card .tm-find{width:20em}.tm-card .tm-top strong{width:5.600em}.tm-card .tm-item,.tm-card .tm-item .tm-cover{width:11em}.tm-card .tm-item .tm-cover{height:11em}.tm-card .tm-pic{outline:1px solid rgba(var(--spice-rgb-text),.13)}
+  .tm-card h3{margin:0;font-size:17px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}
   .tm-card.on .tm-pic,.tm-big.on .tm-pic{box-shadow:0 0 0 2px var(--spice-button)}
   .tm-big{box-sizing:border-box;height:var(--tm-h);padding:8px 3px 26px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:var(--tm-top);content-visibility:auto;contain-intrinsic-size:auto var(--tm-h)}
   .tm-big .sm-row{align-items:flex-end}.tm-big h3{font-size:24px;font-weight:700;margin:0}.tm-big .sm-row p{margin:2px 0 0;color:var(--spice-subtext)}.tm-big a{color:inherit}
@@ -128,7 +134,8 @@
   .tm-retro{font-family:Tahoma,Geneva,Verdana,sans-serif}.tm-retro .tm-app :is(.tm-cover,.tm-find,.tm-chips span,.tm-side div){border-radius:0}.tm-retro :is(.tm-side,.tm-chips span,.tm-item .tm-cover,.tm-bar){box-shadow:inset 1px 1px rgb(255 255 255/.6),inset -1px -1px rgb(0 0 0/.55)}.tm-retro .tm-item .tm-cover{border:.35em solid var(--card);box-sizing:border-box;outline:1px solid rgb(0 0 0/.35)}.tm-retro h4{display:table;font-size:1.400em;background:var(--button);color:var(--on-button);padding:.15em .6em}.tm-retro .tm-find{box-shadow:inset 1px 1px rgb(0 0 0/.55),inset -1px -1px rgb(255 255 255/.55)}
   .tm-pop h4{font-weight:900;font-size:2.200em;letter-spacing:-.03em;margin:.6em 0 .5em}.tm-pop .tm-item .tm-cover{border-radius:1em;box-shadow:0 0 0 .2em var(--text),.4em .4em 0 .2em var(--text);margin-bottom:1em}.tm-pop .tm-item{width:9.900em;padding-left:.3em}.tm-pop .tm-row{padding-top:.3em}.tm-pop .tm-find{border:.2em solid var(--text);border-radius:1em}.tm-pop .tm-side{border-right:.2em solid var(--text)}.tm-pop .tm-bar{border-top:.2em solid var(--text)}
   .tm-gallery .tm-cover{border-radius:50%}.tm-gallery .tm-item{text-align:center}.tm-gallery .tm-item .tm-cover{box-shadow:0 .5em 1.400em rgb(0 0 0/.3)}.tm-gallery h4{font-weight:400}.tm-gallery .tm-find{border-radius:3em}
-  @media (max-width:1050px){.tm.one{grid-template-columns:64px minmax(0,1fr)}.tm:not(.one) .tm-body{padding-left:24px}.tm-nav .on span{display:none}.tm-body{padding-right:24px}}`;
+  @media (max-width:1050px){.tm.one{grid-template-columns:64px minmax(0,1fr)}.tm:not(.one) .tm-body{padding-left:24px}.tm-nav .on span{display:none}.tm-body{padding-right:24px}.tm-grid{gap:40px 28px}}
+  @media (max-width:900px){.tm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:600px){.tm-grid{grid-template-columns:minmax(0,1fr)}}`;
 
   // The wheel on the left: a circle for each theme. The current one is big and has its name, the others get smaller and blur out.
   const dots = new Map(), GAP = 34;
@@ -180,7 +187,7 @@
     if (typing) head.querySelector("input").focus(); // moving it took the focus away
     root.querySelector(".tm").classList.toggle("one", !!open); // the wheel is only there next to a large theme
     page.className = open ? "tm-list-of" : "tm-list-of tm-grid";
-    page.replaceChildren(...(items.length ? items.map(open ? big : small) : [h("p", {}, "No theme matches. Try another word, such as “blue” or “light”.")]));
+    page.replaceChildren(...(items.length ? open ? items.map(big) : grouped() : [h("p", {}, "No theme matches. Try another word, such as “blue” or “light”.")]));
     page.querySelectorAll("[data-key]").forEach((b) => label(b, byKey.get(b.dataset.key)));
     size();
     // The theme that crosses a line in the upper part of the page is the one being looked at
