@@ -29,6 +29,8 @@ jobs:
           $data = if ($env:SPICETUBE_BROWSER -eq 'edge') { "$env:LOCALAPPDATA\Microsoft\Edge\User Data" } else { "$env:LOCALAPPDATA\Google\Chrome\User Data" }
           function Added { [bool](Get-ChildItem $data -Depth 1 -File -Filter '*Preferences' | Select-String -SimpleMatch $path) }
           '== Firefox'; $was = $env:SPICETUBE_BROWSER; $env:SPICETUBE_BROWSER = 'firefox'; $said = Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1; $said; if ("$said" -notmatch 'Violentmonkey' -or "$said" -notmatch 'Done\.') { throw 'Firefox steps missing' }; if (-not (Test-Path $folder)) { throw 'Firefox should bring the shared folder' }
+          '== the Download button'; $env:SPICETUBE_BROWSER = ''; Copy-Item install\Install-Spicetube.cmd "$env:TEMP\Install-Spicetube-firefox (1).cmd"
+          $said = '' | & cmd /c "`"$env:TEMP\Install-Spicetube-firefox (1).cmd`"" 2>&1; $said; if ("$said" -notmatch 'will use Firefox' -or "$said" -notmatch 'nothing to download|Done\.') { throw 'The downloaded file did not work' }
           $env:SPICETUBE_BROWSER = $was
           '== install'; Get-Content -Raw install\install.ps1 | Invoke-Expression 6>&1 | Tee-Object -Variable said
           if ($env:SPICETUBE_BROWSER -eq 'edge') { if ("$said" -notmatch 'nothing to download') { throw 'Downloaded again for a second browser' }; if ("$said" -notmatch 'Drag the folder') { throw 'Did not show the steps' }; return } # those are for a person

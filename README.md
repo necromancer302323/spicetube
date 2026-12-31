@@ -16,6 +16,10 @@ Website: https://spicetube-website.vercel.app
 
 You need Chrome 138 or newer.
 
+### With the installer
+
+Press Download on [the website](https://spicetube-website.vercel.app/#install) and open the file. It does the same as the commands below, with windows instead of text. It isn't signed, so the first time macOS wants you to press **Open Anyway** in System Settings > Privacy & Security. The Mac app is `install/app.applescript`, the Windows file `install/Install-Spicetube.cmd`.
+
 ### Mac, with one command
 
 Open **Terminal**, paste this and press Return:
@@ -115,7 +119,7 @@ A `.css` file with `/* TYPE: theme */` in its header is a full theme. Color sche
 
 ## The store
 
-`install/build.sh` builds `site/Spicetube-Mac.zip` and, with Go installed, `site/Spicetube-Windows.zip` for the one-command installers (the extension with all store items inside, and Spicetube Connect). Attach both to each release, and copy `install/install.sh` and `install/install.ps1` to the website.
+`install/build.sh` builds `site/Spicetube-Mac.zip` and, with Go installed, `site/Spicetube-Windows.zip` for the one-command installers (the extension with all store items inside, and Spicetube Connect). Attach both to each release, and copy `install/install.sh`, `install/install.ps1`, `install/Install-Spicetube.cmd` and `site/Install-Spicetube.zip` to the website.
 
 Spicetube's own items are in `store/`, not in the extension. `./spicetube publish` uploads them to the Google Cloud Storage bucket named in `store.json` (run `gcloud auth login` first).
 Anyone can download from it; only the project's owner can change it. **Install** downloads one file into Chrome's storage and checks its SHA-256 against `catalog.json`, and **Remove** deletes it.
