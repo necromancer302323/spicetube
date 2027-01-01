@@ -10,7 +10,7 @@ Spicetify-style extensions, themes and snippets for YouTube Music on Chrome (inc
 | **Spicetube Connect** for Mac (optional, for Phone Sync) | [SpicetubeConnect.pkg](https://github.com/necromancer302323/spicetube/releases/latest/download/SpicetubeConnect.pkg) |
 | **Spicetube Connect** for Windows (optional, for Phone Sync) | [SpicetubeConnect.exe](https://github.com/necromancer302323/spicetube/releases/latest/download/SpicetubeConnect.exe) |
 
-Website: https://spicetube-website.vercel.app
+Website: https://spicetube.in
 
 ## Install
 
@@ -18,14 +18,14 @@ You need Chrome 138 or newer.
 
 ### With the installer
 
-Press Download on [the website](https://spicetube-website.vercel.app/#install) and open the file. It lists the browsers on your computer: tick one or more, and it goes through them with a small window for each step. It does the same as the commands below. It isn't signed, so the first time macOS wants you to press **Open Anyway** in System Settings > Privacy & Security. The Mac app is `install/app.applescript`, the Windows file `install/Install-Spicetube.cmd`.
+Press Download on [the website](https://spicetube.in/#install) and open the file. It lists the browsers on your computer: tick one or more, and it goes through them with a small window for each step. It does the same as the commands below. It isn't signed, so the first time macOS wants you to press **Open Anyway** in System Settings > Privacy & Security. The Mac app is `install/app.applescript`, the Windows file `install/Install-Spicetube.cmd`.
 
 ### Mac, with one command
 
 Open **Terminal**, paste this and press Return:
 
 ```sh
-curl -fsSL https://spicetube-website.vercel.app/install.sh | bash
+curl -fsSL https://spicetube.in/install.sh | bash
 ```
 
 It downloads Spicetube, sets up the Phone Sync helper and opens the two places you need. Then you turn on **Developer mode** and drag the folder it shows onto the Extensions page. A browser only accepts an extension from outside its store from the person using it, so a script can't do those two on a Mac. YouTube Music then opens in your own browser, where you're already signed in.
@@ -33,10 +33,10 @@ It works with Chrome, Edge, Brave, Vivaldi and Opera. To choose, add for example
 
 ### Firefox
 
-On a Mac, `curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s firefox` sets up the Phone Sync helper and opens each place below in turn. On Windows, use `$env:SPICETUBE_BROWSER='firefox'; irm https://spicetube-website.vercel.app/install.ps1 | iex`. By hand:
+On a Mac, `curl -fsSL https://spicetube.in/install.sh | bash -s firefox` sets up the Phone Sync helper and opens each place below in turn. On Windows, use `$env:SPICETUBE_BROWSER='firefox'; irm https://spicetube.in/install.ps1 | iex`. By hand:
 
 1. Add [Violentmonkey](https://addons.mozilla.org/firefox/addon/violentmonkey/), a free add-on that runs scripts on websites.
-2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js) and press **Install**.
+2. Open [spicetube.user.js](https://spicetube.in/spicetube.user.js) and press **Install**.
 3. Reload YouTube Music.
 
 This is your own Firefox, so you stay signed in. The script holds the same code as the extension: `node install/userscript.mjs` builds `site/spicetube.user.js`, which is copied to the website. Raise the version in `manifest.json` for every change, or Violentmonkey won't update it. `install/firefox.test.mjs` tests it.
@@ -44,13 +44,13 @@ This is your own Firefox, so you stay signed in. The script holds the same code 
 ### Safari on a Mac
 
 ```sh
-curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s safari
+curl -fsSL https://spicetube.in/install.sh | bash -s safari
 ```
 
 This sets up the Phone Sync helper, puts the script into the Userscripts app, and opens each place where you have to click. Safari only accepts extensions and permissions from the person using it. If macOS asks, let Terminal access data from other apps. To update, run it again, then click `</>` on YouTube Music once and reload the page. By hand:
 
 1. Get [Userscripts](https://apps.apple.com/app/userscripts/id1463298887), a free app, from the App Store and open it once. Then tick it in Safari → Settings → Extensions.
-2. Open [spicetube.user.js](https://spicetube-website.vercel.app/spicetube.user.js), click the `</>` icon next to the address bar, and click the message to install.
+2. Open [spicetube.user.js](https://spicetube.in/spicetube.user.js), click the `</>` icon next to the address bar, and click the message to install.
 3. Open YouTube Music, click `</>` again, choose **Always Allow on This Website** and reload.
 
 No flame button? In Settings → Extensions → Userscripts → **Edit Websites**, set `music.youtube.com` to **Allow**. It's the same script as for Firefox. For Phone Sync without a code, press **Phone Sync** → **Connect this Mac** once. For Spotify links, open `open.spotify.com`, click `</>` next to the address bar and choose **Always Allow on This Website** (CSV files work without this). KuGou lyrics aren't available in Safari.
@@ -60,7 +60,7 @@ No flame button? In Settings → Extensions → Userscripts → **Edit Websites*
 Open **PowerShell** from the Start menu, paste this and press Enter:
 
 ```powershell
-irm https://spicetube-website.vercel.app/install.ps1 | iex
+irm https://spicetube.in/install.ps1 | iex
 ```
 
 It does the same, and in Chrome it also turns on Developer mode and adds the folder for you while you watch. In Edge, or if that doesn't work on your computer, it shows the two steps. Run the same command to update. To remove it, use **Settings > Apps > Spicetube**, then **Remove** on the Extensions page. If Windows Firewall asks, allow private networks, which Phone Sync needs.

@@ -369,7 +369,7 @@ SOFTWARE.
     else if (nearby) list.push(P("On your phone, on the same Wi-Fi, open YouTube Music, tap the Cast icon at the top and choose ", B(nearby.name), "."));
     const mac = SAFARI && shared(), connect = () => action(mac ? "Connect again" : "Connect this Mac", () => window.open(`${HELPER}/safari`, "spicetube-connect", "popup,width=420,height=200"));
     if (mac) list.push(P("On your phone, on the same Wi-Fi, open YouTube Music, tap the Cast icon at the top and choose ", B(mac.name), "."), P("Not there? The helper may have been removed or replaced."), connect());
-    else if (SAFARI) list.push(P(B("On the same Wi-Fi, without a code: "), "this needs a small helper on your Mac. If you don't have it yet, open Terminal and run this:"), h("code", { style: { userSelect: "all", overflowWrap: "anywhere" } }, "curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s safari"), P("Then press this once:"), connect());
+    else if (SAFARI) list.push(P(B("On the same Wi-Fi, without a code: "), "this needs a small helper on your Mac. If you don't have it yet, open Terminal and run this:"), h("code", { style: { userSelect: "all", overflowWrap: "anywhere" } }, "curl -fsSL https://spicetube.in/install.sh | bash -s safari"), P("Then press this once:"), connect());
     const show = action("Show TV code", async () => {
       show.disabled = true;
       try { show.replaceWith(h("b", { style: { fontSize: "22px", letterSpacing: "1px", userSelect: "all" } }, (await code()).replace(/(\d{3})(?=\d)/g, "$1 "))); } catch (e) { show.disabled = false; showNotification(e.message, true); }

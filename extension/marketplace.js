@@ -190,7 +190,7 @@
       wipe();
       const mac = /Mac/.test(navigator.platform), steps = [];
       if (!r.self && !SAFARI) steps.push("Click the Violentmonkey icon in Firefox's toolbar, open its dashboard, and delete Spicetube there.");
-      if (SAFARI || (r.helperLeft && mac)) steps.push(h("span", {}, `Paste this into the Terminal app. It removes ${SAFARI ? "Spicetube from Safari and " : ""}the phone helper.`, h("code", { style: { display: "block", margin: "8px 0 0", userSelect: "all" } }, "curl -fsSL https://spicetube-website.vercel.app/install.sh | bash -s uninstall")));
+      if (SAFARI || (r.helperLeft && mac)) steps.push(h("span", {}, `Paste this into the Terminal app. It removes ${SAFARI ? "Spicetube from Safari and " : ""}the phone helper.`, h("code", { style: { display: "block", margin: "8px 0 0", userSelect: "all" } }, "curl -fsSL https://spicetube.in/install.sh | bash -s uninstall")));
       else if (r.helperLeft) steps.push("Open Windows Settings > Apps, and uninstall Spicetube or Spicetube Connect there. That is the phone helper.");
       S.PopupModal.display({ title: steps.length > 1 ? "Two steps left" : "One step left", content: h("div", {}, steps.map((s) => h("p", { style: { margin: "0 0 16px" } }, s)),
         h("div", { style: { display: "flex", justifyContent: "flex-end" } }, h("button", { className: "sm-btn primary", onclick: end }, "Done"))) });

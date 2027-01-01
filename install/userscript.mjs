@@ -9,7 +9,7 @@ for (const f of list("store")) files[`bundled/${f}`] = read(`store/${f}`);
 files["index.json"] = JSON.stringify([...JSON.parse(read("extension/index.json")), ...list("store").map((f) => `bundled/${f}`)]);
 const sw = read("extension/sw.js"), start = 'importScripts("parse.js");\n';
 if (sw.split(start).length !== 2) throw Error("sw.js no longer starts with importScripts");
-const url = "https://spicetube-website.vercel.app/spicetube";
+const url = "https://spicetube.in/spicetube";
 
 // Runs in the page. Safari can't blur what is drawn on a canvas, which several add-ons do with the cover: enlarging a tiny copy step by step looks the same.
 // ponytail: ignores saturate(), so Glass's "color" setting does nothing there
