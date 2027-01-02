@@ -6,8 +6,8 @@
   const { h, icon } = S;
   let tab = "browse", kind = "", query = "", data = null, root = null, dirty = false;
   // Shown first in Browse and Installed; everything else keeps its order.
-  const TOP = ["audioQuality.js", "equalizer.js", "fullAppDisplay.js", "glass.js", "miniPlayer.js", "neverPause.js", "palettes.ini", "popupLyrics.js", "quickSearch.js", "rotatingCover.css", "sleepTimer.js", "slimScrollbar.css", "volumePercentage.js"].map((f) => `bundled/${f}`);
-  const rank = (i) => (TOP.indexOf(i.id) + 1) || TOP.length + 1;
+  const TOP = ["audioQuality.js", "equalizer.js", "fullAppDisplay.js", "glass.js", "miniPlayer.js", "neverPause.js", "palettes.ini", "popupLyrics.js", "quickSearch.js", "rotatingCover.css", "sleepTimer.js", "slimScrollbar.css", "volumePercentage.js"];
+  const rank = (i) => (TOP.indexOf(i.id.split("/").pop()) + 1) || TOP.length + 1;
   const CSS = `
   .sm{max-width:1200px;margin:0 auto;padding:32px 40px 60px}
   .sm-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}.sm-head h1{font-size:32px;font-weight:700;margin:0 auto 0 0}
@@ -218,11 +218,11 @@
     const status = err === "needs-permission" ? "Needs the Allow User Scripts setting" : err ? `Error: ${err}` : null;
     const scheme = data.theme === i.id && i.schemes?.[data.scheme] ? data.scheme : Object.keys(i.schemes || {})[0];
     const colors = i.schemes?.[scheme], browsing = tab === "browse";
-    const removeBtn = i.installed && h("button", { className: "sm-btn", ariaLabel: `Remove ${i.name}`, onclick: () => askRemove(i) }, "Remove");
+    const removeBtn = i.always ? "" : !i.installed ? null : h("button", { className: "sm-btn", ariaLabel: `Remove ${i.name}`, onclick: () => askRemove(i) }, "Remove");
     return h("div", { className: `sm-card${i.enabled ? " on" : ""}` },
       h("div", { className: "sm-row" }, h("h3", {}, title(i.name)),
         h("span", { className: "sm-end" }, i.enabled && S.Settings.has(i.id) && h("button", { className: "sm-gear", title: "Settings", ariaLabel: `${i.name} settings`, onclick: () => S.Settings.open(i.id) }, icon(GEAR)),
-        !browsing && h("button", { className: "sm-switch", role: "switch", "aria-checked": String(i.enabled), ariaLabel: i.name,
+        i.always ? h("small", {}, "Always on") : !browsing && h("button", { className: "sm-switch", role: "switch", "aria-checked": String(i.enabled), ariaLabel: i.name,
           onclick: () => (i.type === "theme" ? pickTheme(i.enabled ? {} : { id: i.id }) : toggle(i)) }))),
       h("p", {}, OLD.test(i.description) ? DESC : i.description),
       status && h("small", { className: "sm-err" }, status),
@@ -230,9 +230,9 @@
         swatches(colors),
         i.installed && h("select", { ariaLabel: "Color scheme", onchange: (e) => pickTheme({ id: i.id, scheme: e.target.value }) },
           Object.keys(i.schemes).map((s) => h("option", { value: s, selected: s === scheme }, s)))),
-      h("div", { className: "sm-row" }, h("small", {}, [i.full ? "Full theme" : browsing && KINDS[i.type][1], by(i.author), { cli: "added from Terminal", app: "added by you" }[i.source]].filter(Boolean).join(" · ")),
+      h("div", { className: "sm-row" }, h("small", {}, [i.full ? "Full theme" : browsing && KINDS[i.type][1], by(i.author), { cli: i.author === "Spicetube" ? "built in" : "added from Terminal", app: "added by you" }[i.source]].filter(Boolean).join(" · ")),
         h("span", { className: "sm-end" }, data.updates.includes(i.id) && h("button", { className: "sm-btn primary", ariaLabel: `Update ${i.name}`, onclick: async (e) => { e.target.setAttribute("disabled", ""); if (await update(i)) S.showNotification(`Updated ${i.name}`); } }, "Update"),
-        removeBtn || h("button", { className: "sm-btn primary", ariaLabel: `Install ${i.name}`, onclick: (e) => { e.target.setAttribute("disabled", ""); install(i); } }, "Install"))));
+        removeBtn ?? h("button", { className: "sm-btn primary", ariaLabel: `Install ${i.name}`, onclick: (e) => { e.target.setAttribute("disabled", ""); install(i); } }, "Install"))));
   }
 
   function addForm() {

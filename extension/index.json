@@ -1,4 +1,6 @@
 [
  "custom/adBlock.js",
- "custom/phoneSync.js"
+ "custom/phoneSync.js",
+ "custom/quickSearch.js",
+ "custom/shufflePlus.js"
 ]

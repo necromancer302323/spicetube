@@ -21,7 +21,11 @@
   .lyr.full .lyr-body button{padding:.32em 0;color:#fff;opacity:.4}.lyr.full .lyr-body button:hover{opacity:.75}.lyr.full .lyr-body button.now{opacity:1}
   .lyr.full .lyr-body{scrollbar-width:none!important}.lyr.full .lyr-body::-webkit-scrollbar{display:none!important}
   .lyr.full .lyr-body.plain{font-size:calc(clamp(17px,2.4vh,24px)*var(--lyr-size,1));padding-block:12vh}
-  .lyr-btn{position:absolute!important;top:20px;right:68px;color:#fff!important}html:not(.spb-fs) .fad-bar>.lyr-btn{display:none}
+  /* In YouTube Music's own Lyrics tab, once timed lyrics are there. Until then, and for songs without them, its own stay. */
+  .lyr.tab{position:absolute;inset:0;width:auto;height:auto;min-width:0;min-height:0;resize:none;border-radius:0;box-shadow:none;background:none}.lyr.tab header,ytmusic-tab-renderer:not(.lyr-synced)>.lyr{display:none}
+  .lyr.tab .lyr-body{scrollbar-width:none;font-size:calc(24px*var(--lyr-size,1));padding:8px 0 50%;mask-image:linear-gradient(#000 78%,transparent)}
+  ytmusic-tab-renderer.lyr-synced{position:relative;overflow:hidden!important}ytmusic-tab-renderer.lyr-synced>:not(.lyr){display:none!important}
+  .lyr-btn{position:absolute!important;top:20px;right:68px;color:#fff!important}
   .spicetube-guide-entry:has(.lyr-entry){display:none!important}
   .lyr-page{position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr) auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:3vh 4vw;padding:0 4vw;box-sizing:border-box;overflow:hidden;background:#111;color:#fff;text-align:center}
   .lyr-page>*{position:relative}.lyr-page>canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -162,15 +166,18 @@
   const fadBtn = h("button", { type: "button", className: "spicetube-round lyr-btn", title: "Lyrics", ariaLabel: "Lyrics", onclick: (e) => { e.stopPropagation(); toggle(); } }, icon("lyrics"));
   Settings.attach(btn.element, ID); Settings.attach(fadBtn, ID);
   function sync() {
-    const full = fullView(), host = full ? (fullOn || page?.isConnected ? full : null) : page?.isConnected ? page : floatOn ? document.body : null;
+    const full = fullView(), shownTab = Spicetube.$('ytmusic-player-page ytmusic-tab-renderer[page-type="MUSIC_PAGE_TYPE_TRACK_LYRICS"]'), tab = shownTab?.offsetParent ? shownTab : null, host = full ? (fullOn || page?.isConnected ? full : null) : page?.isConnected ? page : tab ? tab : floatOn ? document.body : null;
     if (full && fadBtn.parentNode !== full) full.append(fadBtn);
+    const inTab = tab && host === tab, old = Spicetube.$(".lyr-synced");
+    if (old && (old !== host || !lines.length)) old.classList.remove("lyr-synced");
+    if (inTab && lines.length && !tab.classList.contains("lyr-synced")) { tab.classList.add("lyr-synced"); tab.scrollTop = 0; follow(Player.getProgress(), "auto"); }
     fadBtn.firstChild.style.opacity = host ? "1" : ".5"; fadBtn.ariaPressed = String(!!host);
-    if (btn.active !== !!host) btn.active = !!host;
+    const lit = !!host && !inTab; if (btn.active !== lit) btn.active = lit;
     if (page?.isConnected) { drawPage(); page.parentNode.style.visibility = full ? "hidden" : ""; } // the full-screen view takes over
     else if (page) { page = null; document.documentElement.classList.remove("spicetube-paused"); }
     if (panel.parentNode === host) return;
     if (!host) return panel.remove();
-    panel.className = `lyr${host === document.body ? "" : " full"}`; look();
+    panel.className = `lyr${inTab ? " tab" : host === document.body ? "" : " full"}`; look();
     host.append(panel);
     panel.style.animation = host === document.body && ready ? "spicetube-in .16s var(--spicetube-ease)" : "";
     panel.style.setProperty("--from", "scale(.96)");

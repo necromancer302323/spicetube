@@ -109,7 +109,7 @@
   volbox.addEventListener("wheel", (e) => { e.preventDefault(); if (!e.deltaY) return; Player.setVolume(Player.getVolume() + (e.deltaY < 0 ? 0.01 : -0.01)); update(); flash(); }, { passive: false });
   const paint = (v) => { if (pct.textContent === `${v}%`) return; vol.style.setProperty("--v", `${v}%`); pct.style.setProperty("--p", v); pct.textContent = `${v}%`; };
   // Uses the Full App Display view when that extension is on
-  const fad = () => $('.spicetube-topbar [aria-label="Full App Display"]');
+  const fad = () => $('.spicetube-buttons [aria-label="Full App Display"]');
   let opened = false;
   const full = btn("spb-full", "Full screen", "M5 5h5v2H7v3H5V5zm9 0h5v5h-2V7h-3V5zM5 14h2v3h3v2H5v-5zm12 0h2v5h-5v-2h3v-3z", () => {
     full.blur(); // no focus ring left behind when Esc is pressed later

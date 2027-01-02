@@ -95,7 +95,7 @@
   Keyboard.registerShortcut(KEYS, open);
   const btn = new Spicetube.Topbar.Button(`Quick search (${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+K)`, SEARCH, open);
   addEventListener("spicetube:disable", function off(e) {
-    if (e.detail !== "bundled/quickSearch.js") return;
+    if (e.detail !== "custom/quickSearch.js") return;
     e.preventDefault(); removeEventListener("spicetube:disable", off); removeEventListener("keydown", onEsc, true);
     close(); btn.deregister(); Keyboard._deregisterShortcut(KEYS); style.remove();
   });

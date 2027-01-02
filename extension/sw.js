@@ -44,6 +44,8 @@ async function fetchItem(entry) {
 const packaged = async () => JSON.parse((await readFile("index.json")) || "[]");
 // Built in, so the store's copy of them stays hidden. Two copies would get in each other's way.
 const builtIn = async () => new Set(["spotifyImport.js", ...(await packaged()).map((path) => path.split("/").pop())]);
+// Part of Spicetube: always on, without a switch
+const ALWAYS = ["custom/phoneSync.js", "custom/shufflePlus.js"];
 // Makes sure these store items are on this computer
 async function ensure(ids, state) {
   const own = await builtIn(), need = ids.filter((id) => inStore(id) && !state.files[id] && !own.has(id.split("/").pop()));
@@ -77,12 +79,12 @@ async function items(state) {
     const info = { ...parseMeta(i.code, i.file), ...meta }, css = i.file.endsWith(".css"); // meta: what the Community tab said about it
     const type = css && info.type === "theme" ? "theme" : TYPES[i.file.split(".").pop()];
     // state.enabled[id]: true = on, false = installed but off, null = removed. Unset: installed and on, except store items that came along.
-    const on = i.id in state.enabled ? state.enabled[i.id] : i.path && inStore(i.id) ? null : true;
+    const always = ALWAYS.includes(i.id), on = always || (i.id in state.enabled ? state.enabled[i.id] : i.path && inStore(i.id) ? null : true);
     const active = type === "theme" ? state.theme === i.id : on === true;
     return {
       ...i, ...info, type,
       ...(type === "theme" && { schemes: css ? cssSchemes(i.code) : parseIni(i.code), full: css }),
-      enabled: active, installed: active || on !== null,
+      enabled: active, installed: active || on !== null, always,
     };
   });
 }
