@@ -183,19 +183,29 @@
     get prevTracks() { return Queue.items.slice(0, Math.max(0, Queue.index)); },
     move: (fromIndex, toIndex) => store()?.dispatch({ type: "MOVE_ITEM", payload: { fromIndex, toIndex } }),
     remove: (index) => store()?.dispatch({ type: "REMOVE_ITEM", payload: index }),
+    jump: (index) => store()?.dispatch({ type: "SET_INDEX", payload: index }), // plays that song, without a request to YouTube first
   };
   const idsOf = (uris) => [uris].flat().map((u) => (u.uri || u).split(":").pop());
+  /** Resolves to the ids that were added. YouTube refuses a whole list when one song in it is unavailable, so then each half is asked for by itself. */
   async function addToQueue(uris, { next = false } = {}) {
     const q = state().queue;
-    const res = await $("ytmusic-app").networkManager.fetch("/music/get_queue", {
-      queueContextParams: q.queueContextParams, videoIds: idsOf(uris),
+    const get = (videoIds) => $("ytmusic-app").networkManager.fetch("/music/get_queue", {
+      queueContextParams: q.queueContextParams, videoIds,
       queueInsertPosition: next ? "INSERT_AFTER_CURRENT_VIDEO" : "INSERT_AT_END",
+    }).then((r) => ({ ids: videoIds, items: r.queueDatas.map((d) => d.content) }), async (e) => {
+      if (e?.error?.code !== 404) throw e;
+      if (videoIds.length < 2) return { ids: [], items: [] };
+      const half = videoIds.length >> 1, [a, b] = await Promise.all([get(videoIds.slice(0, half)), get(videoIds.slice(half))]);
+      return { ids: [...a.ids, ...b.ids], items: [...a.items, ...b.items] };
     });
+    const { ids, items } = await get(idsOf(uris));
+    if (!items.length) throw Error("This song isn't available.");
     const cur = state().queue;
     store().dispatch({ type: "ADD_ITEMS", payload: {
       nextQueueItemId: cur.nextQueueItemId, index: next ? cur.selectedItemIndex + 1 : cur.items.length,
-      items: res.queueDatas.map((d) => d.content), shuffleEnabled: false, shouldAssignIds: true,
+      items, shuffleEnabled: false, shouldAssignIds: true,
     } });
+    return ids;
   }
   async function removeFromQueue(uris) {
     const ids = new Set(idsOf(uris));

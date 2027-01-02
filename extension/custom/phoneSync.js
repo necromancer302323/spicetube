@@ -233,39 +233,36 @@ SOFTWARE.
     const mine = loading = ++asked, id = list.current;
     cpn = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     const s = { id, state: LOADING, position, duration: 0 };
-    send(["onStateChange", playerData(s)]);
+    send(nowPlaying(s), ["onStateChange", playerData(s)]); // the phone shows the new song right away, not only once it plays
     const ok = await load(id, position).catch((e) => { console.error("[Phone Sync]", e); return false; });
     if (mine !== loading) return; // the phone has already picked another song
     loading = 0; adShown = false;
     if (!ok) send(["onStateChange", playerData({ state: PAUSED, position, duration: 0 })]);
     if (!ok) showNotification("Couldn't start the song from your phone. Click anywhere in YouTube Music, then try again.", true, 8000);
-    report(true); mirror();
+    const playing = snapshot();
+    if (ok && playing) send(["onStateChange", playerData(playing)]); // by itself, because YouTube takes much longer over nowPlaying
+    report(true); mirror(0);
   }
   async function load(id, position) {
     if (!(await until(() => Player.origin && document.querySelector("ytmusic-app")?.handleNavigationEndpoint, 20e3))) return false; // the page has only just opened
-    const before = realId();
+    const before = realId(), mine = asked;
     if (before && known(before) === id) { Player.seek(position * 1000); Player.play(); return until(() => Player.isPlaying(), 5000); }
-    // Moving on in the queue is quicker than opening the song, which builds a new queue and loses its place in it
-    const mine = asked, inQueue = before && Queue.items[Queue.index]?.id === before;
-    for (let n = inQueue ? Queue.nextTracks.findIndex((t) => t && known(t.id) === id) : 0; n > 0; n--) Queue.remove(Queue.index + 1); // further down in the queue
-    if (inQueue && known(Queue.nextTracks[0]?.id) !== id) {
-      mirrored = [];
-      await removeFromQueue(Queue.nextTracks.filter(Boolean).map((t) => t.uri));
-      await addToQueue([id], { next: true }).catch(() => {});
-      if (mine !== asked) return false; // the phone has already picked another song
-      const added = Queue.nextTracks[0]?.id;
-      if (added && added !== id && Queue.nextTracks.length === 1) alias.set(added, id);
-    }
-    if (inQueue && known(Queue.nextTracks[0]?.id) === id) Player.next();
-    else Player.playUri(`ytmusic:track:${id}`);
-    if (!(await until(() => { const now = realId(); return now && (now === id || now !== before) && (Player.origin.getPlayerState() === PLAYING || inAd()); }, 20e3))) return false;
+    // Both start at once. Nothing may ask YouTube for something before the song, because that is what made the phone slower than a click here.
+    const there = Queue.items.map((t) => known(t?.id)), after = there.indexOf(id, Queue.index + 1), at = after >= 0 ? after : there.lastIndexOf(id);
+    if (at >= 0 && at !== Queue.index) Queue.jump(at);
+    else { mirrored = []; Player.playUri(`ytmusic:track:${id}`); }
+    if (!(await until(() => { const now = realId(); return now && (now === id || now !== before) && (Player.origin.getPlayerState() === PLAYING || inAd()); }, 20e3)) || mine !== asked) return false; // or the phone has already picked another song
     const now = realId();
     if (now !== id && !inAd()) alias.set(now, id);
+    // Opening a song builds a new queue but keeps the old place in it, so "next" would go nowhere
+    const place = () => Queue.items.findIndex((t) => t?.id === now);
+    until(() => realId() !== now || place() >= 0, 15e3).then(() => { if (realId() === now && place() >= 0 && Queue.items[Queue.index]?.id !== now) Queue.jump(place()); });
     if (position > 2) until(() => !inAd() && Player.getDuration() > 0, 90e3).then((ok) => { if (ok && realId() === now) Player.seek(position * 1000); });
     return true;
   }
   function step(d) {
-    const i = list.index + d;
+    let i = list.index + d;
+    while (gone.has(list.ids[i])) i += d;
     if (!list.following || list.index < 0 || !list.ids[i]) return d > 0 ? Player.next() : Player.back();
     Object.assign(list, { index: i, current: list.ids[i], ctt: null, params: null });
     play(0);
@@ -273,10 +270,11 @@ SOFTWARE.
 
   // Puts the phone's upcoming songs in the queue here, so songs follow each other without waiting for the phone
   let mirrored = [], mirrorTimer = 0;
-  function mirror() { clearTimeout(mirrorTimer); mirrorTimer = setTimeout(() => fill().catch((e) => console.error("[Phone Sync]", e)), 800); }
+  const gone = new Set(); // songs that YouTube doesn't have any more
+  function mirror(ms = 800) { clearTimeout(mirrorTimer); mirrorTimer = setTimeout(() => fill().catch((e) => console.error("[Phone Sync]", e)), ms); }
   async function fill() {
     if (loading || !list.following || list.index < 0) return;
-    const { current } = list, ids = list.ids.slice(list.index + 1, list.index + 51), playing = () => known(realId());
+    const { current } = list, ids = list.ids.slice(list.index + 1, list.index + 51).filter((id) => !gone.has(id)), playing = () => known(realId());
     if (!(await until(() => playing() !== current || (Queue.index >= 0 && known(Queue.items[Queue.index]?.id) === current), 15e3)) || playing() !== current) return;
     const coming = Queue.nextTracks, before = coming.filter((t) => t && mirrored.includes(known(t.id)));
     mirrored = ids;
@@ -284,8 +282,9 @@ SOFTWARE.
     if (before.length) await removeFromQueue(before.map((t) => t.uri));
     if (!ids.length) return;
     const size = Queue.items.length;
-    await addToQueue(ids, { next: true });
-    if (Queue.items.length - size === ids.length) Queue.nextTracks.slice(0, ids.length).forEach((t, i) => { if (t && t.id !== ids[i]) alias.set(t.id, ids[i]); });
+    const added = await addToQueue(ids, { next: true });
+    for (const id of ids) if (!added.includes(id)) gone.add(id);
+    if (Queue.items.length - size === added.length) Queue.nextTracks.slice(0, added.length).forEach((t, i) => { if (t && t.id !== added[i]) alias.set(t.id, added[i]); });
   }
 
   // ---- What the phone asks for
