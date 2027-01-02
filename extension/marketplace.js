@@ -42,7 +42,7 @@
     try {
       const res = await S._call(op, args);
       if (!res?.updates) throw Error(`Spicetube needs a reload: click ↻ on its card in chrome://extensions, then press ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+R here.`); // an older sw.js is still running
-      S._updates(res.updates.length);
+      S._updates(res.updates.length, res.newer);
       return (data = res);
     } catch (e) { S.showNotification(e.message, true, 6000); return null; } finally { render(); }
   };
@@ -116,9 +116,9 @@
   async function checkNow(e) {
     e.target.setAttribute("disabled", "");
     try {
-      const { updates, failed } = await S._call("checkUpdates", { force: true });
-      data.updates = updates; S._updates(updates.length);
-      S.showNotification(`${updates.length ? `${updates.length} update${updates.length > 1 ? "s" : ""} available` : "Everything is up to date"}${failed ? `. Couldn't check ${failed}.` : ""}`);
+      const { updates, newer, failed } = await S._call("checkUpdates", { force: true });
+      data.updates = updates; data.newer = newer; S._updates(updates.length, newer);
+      S.showNotification(`${updates.length ? `${updates.length} update${updates.length > 1 ? "s" : ""} available` : newer ? `Spicetube ${newer} is available` : "Everything is up to date"}${failed ? `. Couldn't check ${failed}.` : ""}`);
     } catch (err) { S.showNotification(err.message, true, 6000); }
     render();
   }
@@ -267,6 +267,7 @@
       data.storeError && lists && h("div", { className: "sm-note" }, data.storeError, h("button", { className: "sm-btn primary", onclick: (e) => { e.target.setAttribute("disabled", ""); act("state"); } }, "Try again")),
       dirty && h("div", { className: "sm-note" }, "Reload YouTube Music to finish turning off, removing or updating an extension.", h("button", { className: "sm-btn primary", onclick: () => location.reload() }, "Reload")),
       needs && h("div", { className: "sm-note" }, `One step left: extensions only run after you turn on “Allow User Scripts” for Spicetube in Chrome. Then come back here and press ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"}+R.`, h("button", { className: "sm-btn primary", onclick: () => S._call("openSettings") }, "Open settings")),
+      data.newer && h("div", { className: "sm-note" }, `Spicetube ${data.newer} is available. You have ${data.version}. Download the installer and run it again. Your themes, add-ons and settings stay.`, h("button", { className: "sm-btn primary", onclick: () => open("https://spicetube.in/#update", "_blank", "noopener") }, "Update")),
       news > 0 && lists && h("div", { className: "sm-note" }, `${news} update${news > 1 ? "s" : ""} available.`, h("button", { className: "sm-btn primary", onclick: (e) => { e.target.setAttribute("disabled", ""); updateAll(); } }, "Update all")),
       tab === "installed" && !news && data.items.some((i) => i.installed && i.source !== "cli") && h("p", { style: { margin: "0 0 16px" } }, h("button", { className: "sm-btn", onclick: checkNow }, "Check for updates")),
       tab === "add" ? addForm() : tab === "manage" ? manage() : list.length ? h("div", { className: "sm-grid" }, list.map(card)) : h("p", {}, query || kind ? `Nothing matches.${tab === "browse" ? " Looking for a theme? Press Themes at the top." : ""}` : "Nothing installed yet. Pick something in Browse.")));

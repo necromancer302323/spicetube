@@ -695,7 +695,11 @@
     config.catch(() => {});
     await waitFor(() => document.head && document.body && $("ytmusic-nav-bar #right-content") && $("ytmusic-app-layout"), 50);
     document.head.append(h("style", { id: "spicetube-core" }, CSS));
-    Spicetube._updates = (n) => { flame.classList.toggle("spicetube-news", n > 0); flame.title = flame.ariaLabel = n ? `Spicetube: ${n} update${n > 1 ? "s" : ""} available in the Marketplace` : "Spicetube"; };
+    Spicetube._updates = (n, newer) => {
+      flame.classList.toggle("spicetube-news", n > 0 || !!newer);
+      flame.title = flame.ariaLabel = newer ? `Spicetube ${newer} is available. Open the Marketplace to get it.` : n ? `Spicetube: ${n} update${n > 1 ? "s" : ""} available in the Marketplace` : "Spicetube";
+      if (newer && LocalStorage.get("newer-told") !== newer) { LocalStorage.set("newer-told", newer); showNotification(`Spicetube ${newer} is available. Click the flame, then Marketplace, to get it.`, false, 10000); } // once for each version
+    };
     // Works even if something added has broken the page, so it doesn't use the Marketplace
     Keyboard.registerShortcut("ctrl+shift+e", async () => {
       if (!confirm("Reset Spicetube?\n\nThis removes every extension, theme and snippet. Bookmarks, listening stats and other saved data stay.")) return;
@@ -719,7 +723,7 @@
     await runExtensions();
     for (const [id, err] of Object.entries(loaded)) if (err && err !== "needs-permission") console.error(`[Spicetube] ${id}: ${err}`);
     if (Object.values(loaded).includes("needs-permission")) showNotification("Your extensions are paused. Open the Marketplace to allow them in Chrome.", true, 10000);
-    Spicetube._updates(Spicetube.Config.updates?.length);
-    setTimeout(() => call("checkUpdates").then((r) => Spicetube._updates(r.updates.length), () => {}), 15e3); // asks the internet once a day at most
+    Spicetube._updates(Spicetube.Config.updates?.length, Spicetube.Config.newer);
+    setTimeout(() => call("checkUpdates").then((r) => Spicetube._updates(r.updates.length, r.newer), () => {}), 15e3); // asks the internet once a day at most
   })();
 })();

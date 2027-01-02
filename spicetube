@@ -33,7 +33,7 @@ function build() {
     fs.writeFileSync(path.join(dist, "files", name), code);
     return { id: `bundled/${file}`, path: name, hash, name: m.name, description: m.description, author: m.author, type, ...(type === "theme" && { full: css, schemes: css ? parse.cssSchemes(code) : parse.parseIni(code) }) };
   });
-  fs.writeFileSync(path.join(dist, "catalog.json"), JSON.stringify({ items }));
+  fs.writeFileSync(path.join(dist, "catalog.json"), JSON.stringify({ version: JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8")).version, items })); // the version tells older copies that there is a newer Spicetube
   return items.length;
 }
 function publish() {

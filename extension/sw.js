@@ -26,9 +26,9 @@ const inStore = (id) => String(id).startsWith("bundled/");
 const HOUR = 60 * 60 * 1000;
 async function fetchCatalog() {
   const r = await fetch(`${STORE}catalog.json`, { credentials: "omit", cache: "no-cache", signal: AbortSignal.timeout(10000) }).catch(() => null);
-  const items = r?.ok && (await r.json().catch(() => null))?.items;
+  const { items, version } = (r?.ok && (await r.json().catch(() => null))) || {};
   if (!Array.isArray(items)) throw Error("Couldn't reach the Spicetube store. Check your connection and try again.");
-  const catalog = { at: Date.now(), items: items.filter((i) => inStore(i.id) && /^[\w.-]+$/.test(i.path) && /^[0-9a-f]{64}$/.test(i.hash)) };
+  const catalog = { at: Date.now(), version: /^\d+(\.\d+)+$/.test(version) ? version : "", items: items.filter((i) => inStore(i.id) && /^[\w.-]+$/.test(i.path) && /^[0-9a-f]{64}$/.test(i.hash)) };
   await chrome.storage.local.set({ catalog });
   return catalog;
 }
@@ -56,6 +56,11 @@ async function ensure(ids, state) {
   Object.assign(state.files, Object.fromEntries(got.filter(Boolean)));
   await chrome.storage.local.set({ files: state.files });
 }
+// The version of a newer Spicetube, or "". Browsers update copies from their own store (those have an update_url) by themselves.
+const newer = ({ catalog: { version } }) => {
+  const own = chrome.runtime.getManifest();
+  return version && !own.update_url && version.localeCompare(own.version, "en", { numeric: true }) > 0 ? version : "";
+};
 const storeUpdates = (state) => state.catalog.items.filter((c) => state.files[c.id] && state.files[c.id].hash !== c.hash).map((c) => c.id);
 
 async function items(state) {
@@ -127,7 +132,8 @@ function colorsOn(bg, c) {
     "on-text": bg, "on-button": contrast(c.main, button) >= 3 ? c.main : readable(c.main, button, 4.5),
   };
 }
-const SIDEBAR = "#guide-wrapper,#mini-guide,ytmusic-guide-renderer", PLAYER = "ytmusic-player-bar,ytmusic-miniplayer";
+const CORNER = "ytmusic-nav-bar:not([guide-collapsed]) #left-content"; // the logo and menu button, above the open sidebar
+const SIDEBAR = `#guide-wrapper,#mini-guide,ytmusic-guide-renderer,${CORNER}`, PLAYER = "ytmusic-player-bar,ytmusic-miniplayer";
 const CARD = "ytmusic-search-box,tp-yt-paper-listbox,ytmusic-menu-popup-renderer,tp-yt-paper-dialog,.spicetube-menu,.spicetube-flame,.spicetube-modal,.lyr:not(.full),.qs-box,.spb-pct,.spv-pct,html.spicetube-fold .spicetube-playbar";
 
 function themeCSS(colors) {
@@ -152,6 +158,7 @@ function themeCSS(colors) {
     + on(`html:not(.spicetube-dynamic,.spicetube-glass) :is(${PLAYER})`, merged.player)
     + on(`html:not(.spicetube-dynamic) :is(${CARD})`, merged.card)
     + (light(merged.main) > 0.18 ? "html:not(.spicetube-dynamic) ytmusic-logo img{filter:invert(1) hue-rotate(180deg)}\n" : "") // the word "Music" is white; the red stays red
+    + (light(merged.main) > 0.18 !== light(merged.sidebar) > 0.18 ? `html:not(.spicetube-dynamic,.spicetube-glass) ${CORNER} ytmusic-logo img{filter:${light(merged.sidebar) > 0.18 ? "invert(1) hue-rotate(180deg)" : "none"}}\n` : "")
     + on("html:not(.spicetube-dynamic) .spicetube-toast", merged.notification)
     + on("html .spicetube-toast.error", merged["notification-error"])
     + on(`:is(.fad,.spb-stage,.lyr-page),html.spb-fs :is(${PLAYER})`, "111111"); // always on a dark picture
@@ -259,7 +266,7 @@ const ops = {
     await chrome.storage.local.set({ css: await buildCSS(state, all) });
     return {
       items: all.map(({ code, path, ...i }) => i),
-      theme: state.theme, scheme: state.scheme, storeError, updates: [...state.updates.filter((u) => all.some((i) => i.id === u)), ...storeUpdates(state)], canRunUserCode: canRunUserCode(), version: chrome.runtime.getManifest().version,
+      theme: state.theme, scheme: state.scheme, storeError, updates: [...state.updates.filter((u) => all.some((i) => i.id === u)), ...storeUpdates(state)], canRunUserCode: canRunUserCode(), version: chrome.runtime.getManifest().version, newer: newer(state),
     };
   },
   // Runs enabled extensions by id. Returns {id: error|null}. Files run together, in order, in a single injection.
@@ -304,13 +311,14 @@ const ops = {
   // Looks at the links that added items came from, at most once a day unless asked. Nothing is changed until the user presses Update.
   async checkUpdates({ force } = {}) {
     const { checkedAt = 0 } = await chrome.storage.local.get("checkedAt"), { added, updates } = await load();
-    if (!force && Date.now() - checkedAt < DAY) return { updates: [...updates, ...storeUpdates(await load())], failed: 0 };
+    const answer = async (own, failed) => { const now = await load(); return { updates: [...own, ...storeUpdates(now)], newer: newer(now), failed }; };
+    if (!force && Date.now() - checkedAt < DAY) return answer(updates, 0);
     let failed = 0;
     await fetchCatalog().catch(() => { failed++; });
     const found = await Promise.all(added.filter((a) => a.url).map((a) => download(new URL(a.url)).then((code) => code !== a.code && `app:${a.file}`, () => { failed++; return updates.includes(`app:${a.file}`) && `app:${a.file}`; })));
     const res = found.filter(Boolean);
     await chrome.storage.local.set({ updates: res, checkedAt: Date.now() });
-    return { updates: [...res, ...storeUpdates(await load())], failed };
+    return answer(res, failed);
   },
   // Asks the store for its current list. Used when the Marketplace opens.
   async catalog({ force } = {}) {
